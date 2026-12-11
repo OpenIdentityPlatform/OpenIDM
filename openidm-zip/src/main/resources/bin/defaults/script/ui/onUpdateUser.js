@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 
 (function () {
@@ -34,6 +35,7 @@
 
 
         var _ = require("lib/lodash"),
+            identityProviders = require("ui/identityProviders"),
             // query all existing identity provider relationships for managed/user/{id}
             existingIDPRelationships = { "result": [] },
             relationshipsToRemove = [];
@@ -48,7 +50,12 @@
         // compare it with the existing idp relationships
         if (object.idpData) {
 
-            Object.keys(object.idpData).filter(function (provider) {
+            // discard any provider the deployment has not configured and enabled; the provider
+            // name ends up in the resource path below, so an unknown name would write to an
+            // arbitrary object. Relationships which already exist are left to the removal pass
+            // below, so an existing link survives its provider being disabled
+            identityProviders.filterConfigured(Object.keys(object.idpData))
+            .filter(function (provider) {
                 var subject = object.idpData[provider].subject,
                 // looks for any existing relationship which matches the current subject and provider
                 // within the current managed user object

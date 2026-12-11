@@ -293,6 +293,26 @@ public class SelfService implements IdentityProviderListener {
         };
     }
 
+    /**
+     * Builds the anonymous process service for the current configuration.
+     *
+     * <p>Kept apart from the {@link SelfServiceInputSanitizer} which wraps it, so that the
+     * wrapping itself can be pinned by a test without standing up the whole process. Nothing but
+     * the sanitized handler may be published: the process service is reached by anonymous callers.
+     *
+     * @return the process service to be published behind the sanitizer
+     */
+    RequestHandler newProcessService() {
+        return JsonAnonymousProcessServiceBuilder.newBuilder()
+                .withClassLoader(this.getClass().getClassLoader())
+                .withJsonConfig(config)
+                .withStageConfigMapping(SocialUserDetailsConfig.NAME, SocialUserDetailsConfig.class)
+                .withProgressStageProvider(progressStageProvider)
+                .withTokenHandlerFactory(newTokenHandlerFactory())
+                .withProcessStore(newProcessStore())
+                .build();
+    }
+
     private SnapshotTokenHandlerFactory newTokenHandlerFactory() {
         return new SnapshotTokenHandlerFactory() {
             @Override
@@ -393,15 +413,9 @@ public class SelfService implements IdentityProviderListener {
             LOGGER.debug("Error in configuration for SelfService.", e);
             throw new IdentityProviderServiceException(e.getMessage(), e);
         }
-        // create self-service request handler
-        processService = JsonAnonymousProcessServiceBuilder.newBuilder()
-                .withClassLoader(this.getClass().getClassLoader())
-                .withJsonConfig(config)
-                .withStageConfigMapping(SocialUserDetailsConfig.NAME, SocialUserDetailsConfig.class)
-                .withProgressStageProvider(progressStageProvider)
-                .withTokenHandlerFactory(newTokenHandlerFactory())
-                .withProcessStore(newProcessStore())
-                .build();
+        // create self-service request handler, behind the sanitizer that keeps request supplied
+        // idpData out of the process - only the identity provider response may provide it
+        processService = new SelfServiceInputSanitizer(newProcessService());
 
         // service registration - register the AnonymousProcessService directly as a RequestHandler
         serviceRegistration = context.getBundleContext().registerService(

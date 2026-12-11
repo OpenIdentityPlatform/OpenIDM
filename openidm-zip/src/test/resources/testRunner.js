@@ -36,7 +36,8 @@ var logger = (function () {
   "conditionalRolesTest",
   "postOperationRolesTest",
   "managedPatchHelperTest",
-  "connectionPoolPatchHelperTest"]
+  "connectionPoolPatchHelperTest",
+  "idpRelationshipsTest"]
     .forEach(function (module) {
         require (module).test();
     });

@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions copyright 2026 3A Systems LLC
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 package org.forgerock.openidm.selfservice.impl;
 
@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 import static org.forgerock.json.JsonValue.*;
 import static org.mockito.Matchers.any;
+import static org.mockito.Matchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,16 +33,25 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.forgerock.json.JsonValue;
+import org.forgerock.json.resource.ActionRequest;
+import org.forgerock.json.resource.RequestHandler;
+import org.forgerock.json.resource.Requests;
 import org.forgerock.openidm.config.enhanced.EnhancedConfig;
 import org.forgerock.openidm.idp.config.ProviderConfig;
 import org.forgerock.openidm.idp.impl.IdentityProviderService;
 import org.forgerock.openidm.osgi.ComponentContextUtil;
+import org.forgerock.services.context.Context;
+import org.forgerock.services.context.RootContext;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Matchers;
+import org.osgi.framework.BundleContext;
 import org.osgi.service.component.ComponentContext;
 import org.testng.annotations.BeforeSuite;
 import org.testng.annotations.Test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Dictionary;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
@@ -218,6 +228,49 @@ public class SelfServiceTest {
 
         verify(identityProviderService).registerIdentityProviderListener(selfService);
         verify(identityProviderService).unregisterIdentityProviderListener(selfService);
+    }
+
+    /**
+     * The process service is reached by anonymous callers, so the handler that gets published must
+     * be the sanitized one. Published bare, it would accept idpData from the request and hand the
+     * registrant a social profile object of their choosing.
+     */
+    @Test
+    public void testProcessServiceIsPublishedBehindTheInputSanitizer() throws Exception {
+        final BundleContext bundleContext = mock(BundleContext.class);
+        final ComponentContext componentContext = mock(ComponentContext.class);
+        when(componentContext.getBundleContext()).thenReturn(bundleContext);
+
+        final RequestHandler processService = mock(RequestHandler.class);
+        final SelfService selfService = new SelfService() {
+            @Override
+            RequestHandler newProcessService() {
+                return processService;
+            }
+        };
+        setField(selfService, "config", json(
+                OBJECT_MAPPER.readValue(getClass().getResource("/selfservice-registration.json"), Map.class)));
+        setField(selfService, "context", componentContext);
+
+        selfService.identityProviderConfigChanged();
+
+        final ArgumentCaptor<RequestHandler> published = ArgumentCaptor.forClass(RequestHandler.class);
+        verify(bundleContext).registerService(eq(RequestHandler.class), published.capture(),
+                Matchers.<Dictionary<String, ?>>any());
+        assertThat(published.getValue()).isInstanceOf(SelfServiceInputSanitizer.class);
+
+        // and what is published really does strip idpData before the process sees it
+        final ActionRequest request = Requests.newActionRequest("", "submitRequirements")
+                .setContent(json(object(field("input", object(field("user", object(
+                        field("userName", "canary01"),
+                        field("idpData", object(field("user", object(field("subject", "forged-01"))))))))))));
+        published.getValue().handleAction(new RootContext(), request);
+
+        final ArgumentCaptor<ActionRequest> seenByTheProcess = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(processService).handleAction(any(Context.class), seenByTheProcess.capture());
+        final JsonValue user = seenByTheProcess.getValue().getContent().get("input").get("user");
+        assertThat(user.isDefined("idpData")).isFalse();
+        assertThat(user.get("userName").asString()).isEqualTo("canary01");
     }
 
     private static void setField(final SelfService selfService, final String name, final Object value)

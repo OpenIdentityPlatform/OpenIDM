@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 
 (function () {
@@ -50,9 +51,15 @@
      * @param object managed user
      */
     exports.createIdpRelationships = function (object) {
+        var identityProviders = require("ui/identityProviders");
+
         // if managed object contains identity provider data
         if (object.idpData) {
-            object.idps = Object.keys(object.idpData).filter(function (provider) {
+            // discard any provider the deployment has not configured and enabled; the provider
+            // name ends up in the resource path below, so an unknown name would write to an
+            // arbitrary object
+            object.idps = identityProviders.filterConfigured(Object.keys(object.idpData))
+            .filter(function (provider) {
                 // filter on which identity providers have been enabled
                 return object.idpData[provider].enabled !== false;
             }).map(function (provider) {
