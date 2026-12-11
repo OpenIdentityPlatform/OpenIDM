@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2011-2016 ForgeRock AS.
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 package org.forgerock.openidm.repo.orientdb.impl.query;
 
@@ -59,13 +60,12 @@ public class PredefinedQueries {
             throw new BadRequestException("Query by id the passed type was null.");
         }
 
-        // TODO: convert into a prepared statement
         OSQLSynchQuery<ODocument> query = new OSQLSynchQuery<ODocument>(
-                "select * from " + orientClassName + " where " + DocumentUtil.ORIENTDB_PRIMARY_KEY + " = '" + id + "'");
+                "select * from " + orientClassName + " where " + DocumentUtil.ORIENTDB_PRIMARY_KEY + " = ?");
 
         ODocument first = null;
         try {
-            List<ODocument> result = database.query(query);
+            List<ODocument> result = database.query(query, id);
             logger.trace("Query: {} Result: {}", query, result);
             if (result.size() > 0) {
                 first = result.get(0); // ID is of type unique index, there must only be one at most
