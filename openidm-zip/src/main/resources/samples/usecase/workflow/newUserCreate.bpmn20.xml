@@ -31,7 +31,9 @@
     <sequenceFlow id="sequenceFlow-5052ea89-fbac-4bcd-9dd7-c9659e0b45c2" sourceRef="start" targetRef="decisionPrep"></sequenceFlow>
     <scriptTask id="decisionPrep" name="Prepare Task" scriptFormat="groovy" activiti:autoStoreVariables="true">
       <script> 
-                params = [_queryFilter:'/department eq "' + department + '" and /title eq "manager"'];
+                // escape the backslash first, then the double quote that delimits the literal
+                def escapedDepartment =String.valueOf(department).replace('\\', '\\\\').replace('"', '\\"')
+                params = [_queryFilter:'/department eq "' + escapedDepartment + '" and /title eq "manager"'];
                 manager = openidm.query("managed/user", params)
 
                 candidateUsers = []

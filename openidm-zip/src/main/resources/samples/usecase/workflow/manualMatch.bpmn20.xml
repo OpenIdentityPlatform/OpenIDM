@@ -6,7 +6,9 @@
     <scriptTask id="readUserData" name="Read User" scriptFormat="groovy" activiti:autoStoreVariables="false">
       <script>
                 sourceuser = openidm.read('managed/user/' + sourceId)
-                correlationQueryParams = [_queryFilter : 'userName eq "' + sourceuser.userName + '"']
+                // escape the backslash first, then the double quote that delimits the literal
+                def escapedUserName =String.valueOf(sourceuser.userName).replace('\\', '\\\\').replace('"', '\\"')
+                correlationQueryParams = [_queryFilter : 'userName eq "' + escapedUserName + '"']
                 results = openidm.query("system/business/account", correlationQueryParams)
                 
                 possibleTargets = ['__ignore' : 'Ignore']

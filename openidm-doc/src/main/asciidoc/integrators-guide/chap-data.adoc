@@ -196,11 +196,14 @@ The `openidm.query` function enables you to query OpenIDM managed and system obj
 
 [source, javascript]
 ----
-var params = {
-    '_queryFilter' : 'givenName co "' + sourceCriteria + '" or ' + 'sn co "' + sourceCriteria + '"'
-};
+var criteria = require('auth/queryFilter').escapeStringValue(sourceCriteria),
+    params = {
+        '_queryFilter' : 'givenName co "' + criteria + '" or ' + 'sn co "' + criteria + '"'
+    };
 var results = openidm.query("system/ScriptedSQL/account", params)
 ----
+Escape every value that you put between double quotes in a query filter with `escapeStringValue` from the `auth/queryFilter` module, as in the example. Otherwise a value that contains `"` or `\` can add conditions to the filter.
+
 Over the REST interface, the query filter is specified as `_queryFilter=filter`, for example:
 
 [source, console]

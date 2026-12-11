@@ -25,7 +25,7 @@
             "target" : "managed/user",
             "validSource" : {
                 "type" : "text/javascript",
-                "source" : "!source.manager || openidm.query('managed/user', {'_queryFilter': '/userName eq \"'+source.manager+'\"'}).result.length === 1;"
+                "source" : "!source.manager || openidm.query('managed/user', {'_queryFilter': '/userName eq \"' + require('auth/queryFilter').escapeStringValue(source.manager) + '\"'}).result.length === 1;"
             },
             "correlationQuery" : {
                 "type" : "text/javascript",
@@ -52,7 +52,7 @@
                     "source" : "manager",
                     "transform" : {
                         "type" : "text/javascript",
-                        "source" : "({'_ref': 'managed/user/' + openidm.query('managed/user', {'_queryFilter': '/userName eq \"'+source+'\"'}).result[0]._id})"
+                        "source" : "({'_ref': 'managed/user/' + openidm.query('managed/user', {'_queryFilter': '/userName eq \"' + require('auth/queryFilter').escapeStringValue(source) + '\"'}).result[0]._id})"
                     },
                     "condition" : "/object/manager pr",
                     "target" : "manager"

@@ -483,7 +483,8 @@ The following sample query uses a `_queryFilter` to query the managed user repos
 [source]
 ----
 openidm.query("managed/user",
-         {'_queryFilter': userIdPropertyName + ' eq "' + security.authenticationId  + '"'});
+         {'_queryFilter': userIdPropertyName + ' eq "'
+                 + require('auth/queryFilter').escapeStringValue(security.authenticationId) + '"'});
 ----
 +
 The following sample query references the `for-userName` query, defined in the repository configuration, to query the managed user repository.

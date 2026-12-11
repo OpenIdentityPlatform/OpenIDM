@@ -31,6 +31,7 @@ var logger = (function () {
   "routerAuthzTest",
   "queryFilterTest",
   "uiQueryFilterTest",
+  "correlationQueryTest",
   "effectiveRolesTest",
   "effectiveAssignmentsTest",
   "temporalConstraintsTest",

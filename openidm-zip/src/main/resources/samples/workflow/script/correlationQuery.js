@@ -2,7 +2,8 @@
 /*global source */
 
 (function () {
-	var map = {"_queryFilter": 'name eq "' + source.userName + '"'};
+	var escapeStringValue = require('auth/queryFilter').escapeStringValue,
+	    map = {"_queryFilter": 'name eq "' + escapeStringValue(source.userName) + '"'};
     
     return map;
 }());

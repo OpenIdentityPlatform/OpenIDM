@@ -24,11 +24,12 @@
  * Portions Copyright 2026 3A Systems, LLC.
  */
 
- /*global source, linkQualifier, require */
+ /*global source, linkQualifier, require, java */
  (function () {
 
     var syncConfig = openidm.read("config/sync"),
         _ = require('lib/lodash'),
+        escapeStringValue = require('auth/queryFilter').escapeStringValue,
         i = 0,
         expression = "",
         sourceObject = source,
@@ -106,11 +107,32 @@
 
                     }
 
-                    if (returnValue) {
-                        return returnValue.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-                    } else {
+                    if (returnValue instanceof java.lang.String || returnValue instanceof java.lang.Number ||
+                            returnValue instanceof java.lang.Boolean || returnValue instanceof String ||
+                            returnValue instanceof Number || returnValue instanceof Boolean) {
+                        // a transform may return a wrapped Java scalar (from a Java API call) or a JS wrapper
+                        // object (new String(...)); both are single values
+                        returnValue = String(returnValue);
+                    }
+
+                    // A multi-valued or complex value cannot be correlated with a single equality. Fail the record
+                    // instead of rendering the value as a string that matches nothing and so lets sync create a
+                    // second target object.
+                    if (typeof returnValue === "object" && returnValue !== null) {
+                        throw {
+                            "code" : 500,
+                            "message" : "Correlation value for field " + field + " is not a single value",
+                            "detail": {
+                                "message": "Correlation value for field " + field + " is not a single value"
+                            }
+                        };
+                    }
+
+                    if (returnValue === null || returnValue === undefined) {
                         return "";
                     }
+                    // the value comes from the source system and goes into a double-quoted literal
+                    return escapeStringValue(returnValue);
                 }
             }
             return "";

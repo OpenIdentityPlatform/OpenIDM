@@ -75,7 +75,7 @@
             "target" : "system/ldap/account",
             "correlationQuery" : {
                 "type" : "text/javascript",
-                "source" : "var map = {'_queryFilter': 'uid eq \"' + source.userName + '\"'}; map;"
+                "source" : "var map = {'_queryFilter': 'uid eq \"' + require('auth/queryFilter').escapeStringValue(source.userName) + '\"'}; map;"
             },
             "properties" : [
                 {

@@ -72,7 +72,7 @@
             "links" : "systemHrdb_managedUser",
             "correlationQuery" : {
                 "type" : "text/javascript",
-                "source" : "({'_queryFilter': 'uid eq \"' + source.userName + '\"'});"
+                "source" : "({'_queryFilter': 'uid eq \"' + require('auth/queryFilter').escapeStringValue(source.userName) + '\"'});"
             },
             "onCreate" : {
                 "type" : "text/javascript",

@@ -56,7 +56,9 @@
     <sequenceFlow id="sequenceFlow-079d1a0b-6e48-43d6-92d6-40e4dbb6c476" sourceRef="decisionPrep" targetRef="decideApprovalTask"></sequenceFlow>
     <scriptTask name="Create User" id="createManagedUser" scriptFormat="groovy" activiti:autoStoreVariables="false">
       <script>
-            def userQry = openidm.query("managed/user", ["_queryFilter": '/userName eq "'+startUserId+'"'])
+            // escape the backslash first, then the double quote that delimits the literal
+            def escapedStartUserId = String.valueOf(startUserId).replace('\\', '\\\\').replace('"', '\\"')
+            def userQry = openidm.query("managed/user", ["_queryFilter": '/userName eq "' + escapedStartUserId + '"'])
             def manager = (userQry.result.size() == 1) ? ("managed/user/" + userQry.result[0]._id) : null
 
             user = [
@@ -103,6 +105,10 @@
                 if (!openidmContextPath.startsWith('/')) {
                     openidmContextPath = '/' + openidmContextPath
                 }
+                // escape the user name for the query filter literal (backslash first, then the double quote),
+                // then escape the result again for the JSON string that carries the filter
+                def filterUserName = String.valueOf(newUserFromRepo.result[0].userName).replace('\\', '\\\\').replace('"', '\\"')
+                def jsonUserName = filterUserName.replace('\\', '\\\\').replace('"', '\\"')
                 openidm.action("external/rest", "call", [
                     "url": "https://localhost:"+identityServer.getProperty('openidm.port.https')+openidmContextPath+"/selfservice/reset?_action=submitRequirements",
                     "method": "POST",
@@ -112,7 +118,7 @@
                         "X-OpenIDM-Password": "anonymous",
                         "Accept-Language": "en-US,en"
                     ],
-                    "body": '{"input": {"queryFilter": "/userName eq \\\"' + newUserFromRepo.result[0].userName.replace(/"/, "\\\"") + '\\\""}}'
+                    "body": '{"input": {"queryFilter": "/userName eq \\\"' + jsonUserName + '\\\""}}'
                 ]);
 
                 def newContractorNotification = [

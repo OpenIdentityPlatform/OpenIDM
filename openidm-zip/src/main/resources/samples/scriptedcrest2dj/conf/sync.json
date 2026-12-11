@@ -66,7 +66,7 @@
             "enableSync" : true,
             "correlationQuery" : {
                 "type" : "text/javascript",
-                    "source" : "var qry = { '_queryFilter': '_id eq \"' + source.userName + '\"' }; qry;"
+                    "source" : "var qry = { '_queryFilter': '_id eq \"' + require('auth/queryFilter').escapeStringValue(source.userName) + '\"' }; qry;"
             },
             "properties" : [
                 {
@@ -183,7 +183,7 @@
             "enableSync" : true,
             "correlationQuery" : {
                 "type" : "text/javascript",
-                "source" : "var qry = { '_queryFilter': '_id eq \"' + source.uid + '\"' }; qry;"
+                "source" : "var qry = { '_queryFilter': '_id eq \"' + require('auth/queryFilter').escapeStringValue(source.uid) + '\"' }; qry;"
             },
             "properties" : [
                 {

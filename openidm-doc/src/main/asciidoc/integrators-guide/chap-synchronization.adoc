@@ -585,7 +585,7 @@ To configure a correlation query, define a script whose source returns a query t
 {'_queryId' : 'for-userName', 'uid' : source.name}
 ----
 
-* For a `_queryFilter`, the value is the abstract filter string:
+* For a `_queryFilter`, the value is the abstract filter string. Escape every source value that you put between double quotes with `escapeStringValue` from the `auth/queryFilter` module. Otherwise a value that contains `"` or `\` can add conditions to the filter, and the source object correlates with a different target object:
 +
 
 [source, javascript]
