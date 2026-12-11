@@ -27,6 +27,7 @@ var logger = (function () {
 
 [ "policyTest",
   "policyFilterTest",
+  "policyAccessTest",
   "policyUniqueTest",
   "routerAuthzTest",
   "queryFilterTest",

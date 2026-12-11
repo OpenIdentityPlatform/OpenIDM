@@ -16,6 +16,8 @@
  */
 package org.forgerock.openidm.policy;
 
+import static org.forgerock.json.resource.Requests.newReadRequest;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -27,14 +29,20 @@ import org.forgerock.script.ScriptRegistry;
 import org.forgerock.services.context.Context;
 import org.forgerock.json.JsonValue;
 import org.forgerock.json.resource.ActionRequest;
+import org.forgerock.json.resource.ForbiddenException;
+import org.forgerock.json.resource.NotFoundException;
 import org.forgerock.json.resource.ReadRequest;
 import org.forgerock.json.resource.RequestType;
 import org.forgerock.json.resource.ResourceException;
+import org.forgerock.json.resource.ResourcePath;
 import org.forgerock.openidm.config.enhanced.EnhancedConfig;
 import org.forgerock.openidm.core.IdentityServer;
 import org.forgerock.openidm.core.ServerConstants;
+import org.forgerock.openidm.router.IDMConnectionFactory;
 import org.forgerock.openidm.script.AbstractScriptedService;
+import org.forgerock.openidm.util.ContextUtil;
 import org.forgerock.openidm.util.FileUtil;
+import org.forgerock.script.scope.Function;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
 import org.osgi.service.component.ComponentContext;
@@ -79,6 +87,9 @@ public class PolicyService extends AbstractScriptedService {
     /** Script Registry */
     @Reference(policy = ReferencePolicy.DYNAMIC)
     private volatile ScriptRegistry scriptRegistry;
+
+    @Reference(policy = ReferencePolicy.DYNAMIC)
+    private volatile IDMConnectionFactory connectionFactory;
 
     private ComponentContext context;
     
@@ -167,6 +178,20 @@ public class PolicyService extends AbstractScriptedService {
 
         handler.put("request", request);
         handler.put("resources", configuration.get("resources").copy().getObject());
+        if (ContextUtil.isExternal(context)) {
+            ResourcePath path = request.getResourcePathObject();
+            Function<JsonValue> reader = (scope, callback, arguments) -> readPolicyResourceAsCaller(context, path);
+            handler.put("readPolicyResource", reader);
+        }
+    }
+
+    private JsonValue readPolicyResourceAsCaller(Context context, ResourcePath path) throws ResourceException {
+        try {
+            return connectionFactory.getExternalConnection().read(context, newReadRequest(path)).getContent();
+        } catch (ForbiddenException | NotFoundException e) {
+            // Validate supplied values even when the caller cannot read a saved resource.
+            return null;
+        }
     }
     
     @Override

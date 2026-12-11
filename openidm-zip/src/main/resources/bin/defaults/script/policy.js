@@ -25,7 +25,7 @@
  * Portions Copyright 2026 3A Systems, LLC.
  */
 
-/*global additionalPolicies,resources, require */
+/*global additionalPolicies,resources, require, readPolicyResource */
 
 var _ = require('lib/lodash'),
     policyConfig = {
@@ -461,7 +461,8 @@ policyImpl = (function (){
         // since this function runs on both the client and the server, we need to
         // check for the presence of our server-side functions before using them.
         if (typeof(openidm) !== "undefined" && typeof(request) !== "undefined"  && request.resourcePath && !request.resourcePath.match(/\/\*$/)) {
-            fullObject_server = openidm.read(request.resourcePath);
+            fullObject_server = typeof readPolicyResource !== "undefined"
+                ? readPolicyResource() : openidm.read(request.resourcePath);
             if (fullObject_server === null) {
                 fullObject_server = {};
             }
