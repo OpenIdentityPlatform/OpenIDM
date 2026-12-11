@@ -32,14 +32,29 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.forgerock.http.Client;
 import org.forgerock.json.JsonValue;
 import org.forgerock.json.resource.ActionRequest;
+import org.forgerock.json.resource.BadRequestException;
+import org.forgerock.json.resource.Connection;
+import org.forgerock.json.resource.ConnectionFactory;
+import org.forgerock.json.resource.CreateRequest;
 import org.forgerock.json.resource.RequestHandler;
 import org.forgerock.json.resource.Requests;
 import org.forgerock.openidm.config.enhanced.EnhancedConfig;
 import org.forgerock.openidm.idp.config.ProviderConfig;
 import org.forgerock.openidm.idp.impl.IdentityProviderService;
 import org.forgerock.openidm.osgi.ComponentContextUtil;
+import org.forgerock.openidm.selfservice.stage.SocialUserDetailsConfig;
+import org.forgerock.openidm.selfservice.stage.SocialUserDetailsStage;
+import org.forgerock.selfservice.core.ProcessContext;
+import org.forgerock.selfservice.core.ProgressStage;
+import org.forgerock.selfservice.core.ProgressStageProvider;
+import org.forgerock.selfservice.core.config.StageConfig;
+import org.forgerock.selfservice.stages.registration.UserRegistrationConfig;
+import org.forgerock.selfservice.stages.registration.UserRegistrationStage;
+import org.forgerock.selfservice.stages.user.UserDetailsConfig;
+import org.forgerock.selfservice.stages.user.UserDetailsStage;
 import org.forgerock.services.context.Context;
 import org.forgerock.services.context.RootContext;
 import org.mockito.ArgumentCaptor;
@@ -50,6 +65,7 @@ import org.testng.annotations.BeforeSuite;
 import org.testng.annotations.Test;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Dictionary;
 import java.util.Hashtable;
@@ -271,6 +287,84 @@ public class SelfServiceTest {
         final JsonValue user = seenByTheProcess.getValue().getContent().get("input").get("user");
         assertThat(user.isDefined("idpData")).isFalse();
         assertThat(user.get("userName").asString()).isEqualTo("canary01");
+    }
+
+    @Test(expectedExceptions = BadRequestException.class)
+    public void userDetailsRejectsClientIdpData() throws Exception {
+        final ProcessContext context = mock(ProcessContext.class);
+        when(context.getInput()).thenReturn(json(object(field("user", object(
+                field("mail", "reader@example.test"), field("idpData", object()))))));
+
+        stage(new SelfService(), UserDetailsStage.class).advance(context,
+                new UserDetailsConfig().setIdentityEmailField("mail"));
+    }
+
+    @Test
+    public void userDetailsAcceptsOrdinaryRegistration() throws Exception {
+        final ProcessContext context = mock(ProcessContext.class);
+        when(context.getInput()).thenReturn(json(object(field("user", object(field("mail", "reader@example.test"))))));
+        when(context.getState("user")).thenReturn(json(object()));
+
+        stage(new SelfService(), UserDetailsStage.class).advance(context,
+                new UserDetailsConfig().setIdentityEmailField("mail"));
+
+        final ArgumentCaptor<JsonValue> user = ArgumentCaptor.forClass(JsonValue.class);
+        verify(context).putState(eq("user"), user.capture());
+        assertThat(user.getValue().get("mail").asString()).isEqualTo("reader@example.test");
+        assertThat(user.getValue().isDefined("idpData")).isFalse();
+    }
+
+    @Test
+    public void registrationRejectsUnverifiedIdpDataInExistingProcessState() throws Exception {
+        final SelfService service = new SelfService();
+        final ConnectionFactory connectionFactory = mock(ConnectionFactory.class);
+        when(connectionFactory.getConnection()).thenReturn(mock(Connection.class));
+        setField(service, "connectionFactory", connectionFactory);
+        final ProcessContext context = mock(ProcessContext.class);
+        when(context.getState("user")).thenReturn(json(object(field("idpData", object()))));
+
+        try {
+            stage(service, UserRegistrationStage.class).advance(context,
+                    new UserRegistrationConfig().setIdentityServiceUrl("managed/person"));
+            fail("Expected unverified IdP data to be rejected");
+        } catch (BadRequestException e) {
+            verify(connectionFactory, never()).getConnection();
+        }
+    }
+
+    @Test
+    public void registrationUsesVerifiedIdpDataFromSocialUserDetails() throws Exception {
+        final SelfService service = new SelfService();
+        final ConnectionFactory connectionFactory = mock(ConnectionFactory.class);
+        final Connection connection = mock(Connection.class);
+        when(connectionFactory.getConnection()).thenReturn(connection);
+        setField(service, "connectionFactory", connectionFactory);
+        final ProcessContext context = mock(ProcessContext.class);
+        final RootContext requestContext = new RootContext();
+        when(context.getRequestContext()).thenReturn(requestContext);
+        final JsonValue verifiedIdpData = json(object(field("exampleProvider", object(field("subject", "example")))));
+        when(context.getState("idpData")).thenReturn(verifiedIdpData);
+        when(context.getState("user")).thenReturn(json(object(field("mail", "reader@example.test"))));
+        when(context.getInput()).thenReturn(json(object(field("user", object(
+                field("mail", "reader@example.test"), field("idpData", object()))))));
+
+        stage(service, SocialUserDetailsStage.class).advance(context,
+                new SocialUserDetailsConfig().setIdentityEmailField("mail"));
+        stage(service, UserRegistrationStage.class).advance(context,
+                new UserRegistrationConfig().setIdentityServiceUrl("managed/person"));
+
+        final ArgumentCaptor<CreateRequest> request = ArgumentCaptor.forClass(CreateRequest.class);
+        verify(connection).create(eq(requestContext), request.capture());
+        assertThat(request.getValue().getContent().get("idpData").isEqualTo(verifiedIdpData)).isTrue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ProgressStage<StageConfig> stage(final SelfService service, final Class<?> stageClass)
+            throws Exception {
+        final Method method = SelfService.class.getDeclaredMethod("newProgressStageProvider", Client.class);
+        method.setAccessible(true);
+        final ProgressStageProvider provider = (ProgressStageProvider) method.invoke(service, (Client) null);
+        return provider.get((Class<? extends ProgressStage<StageConfig>>) stageClass);
     }
 
     private static void setField(final SelfService selfService, final String name, final Object value)

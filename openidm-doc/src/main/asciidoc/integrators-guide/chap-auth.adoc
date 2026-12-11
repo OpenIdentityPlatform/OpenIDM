@@ -532,6 +532,15 @@ A sample `conf/identityProvider-google.json` is as follows:
 A hand-written file must include `icon` and `scope`: the login and registration pages render the provider's button from `icon` and build the authorization request from `scope`, and they fail to render while an enabled provider lacks either. The Admin UI copies both from the catalog entry.
 
 +
+[NOTE]
+======
+When configuring a social provider by hand, add an entry with `path` set to `managed/<provider-name>` under `schema.properties.idps.items.resourceCollection` on the `user` object in `conf/managed.json`.
+Before upgrading a hand-configured deployment, check this entry for each enabled provider.
+OpenIDM creates new profiles during social registration and account linking only for enabled providers whose collections are listed there.
+The Admin UI adds the relationship and collection entries when you configure providers there.
+======
+
++
 `conf/identityProviders.json` is the configuration of the identity provider service itself. Its `providers` list is the catalog of supported providers (Google, Facebook, and LinkedIn by default): the templates that the Admin UI offers under *Configure > Social ID Providers*, and that `POST /openidm/identityProviders?_action=availableProviders` returns. An entry in the catalog is not an active provider, and client credentials placed there are neither used nor encrypted. Keep the file in place: without it the identity provider service does not start, and no social provider can be configured.
 
 +

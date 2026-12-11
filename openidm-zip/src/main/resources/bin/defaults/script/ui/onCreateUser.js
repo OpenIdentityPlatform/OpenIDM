@@ -51,25 +51,16 @@
      * @param object managed user
      */
     exports.createIdpRelationships = function (object) {
-        var identityProviders = require("ui/identityProviders");
-
         // if managed object contains identity provider data
         if (object.idpData) {
-            // discard any provider the deployment has not configured and enabled; the provider
-            // name ends up in the resource path below, so an unknown name would write to an
-            // arbitrary object
-            object.idps = identityProviders.filterConfigured(Object.keys(object.idpData))
-            .filter(function (provider) {
-                // filter on which identity providers have been enabled
-                return object.idpData[provider].enabled !== false;
-            }).map(function (provider) {
-                // creates an entry in managed/idpData, returns entry ref to be associated with a managed user
-                // so that the relationship can be created
-                openidm.create("managed/" + provider, object.idpData[provider].subject, object.idpData[provider].rawProfile);
-                return {
-                    _ref: "managed/" + provider + "/" + object.idpData[provider].subject
-                };
-            });
+            var idpRelationships = require("ui/idpRelationships");
+            object.idps = idpRelationships.enabledProviders(object.idpData, Object.keys(object.idpData))
+                .map(function (provider) {
+                    var profile = object.idpData[provider],
+                        collection = "managed/" + provider;
+                    openidm.create(collection, profile.subject, profile.rawProfile);
+                    return { _ref: collection + "/" + profile.subject };
+                });
         }
     };
 

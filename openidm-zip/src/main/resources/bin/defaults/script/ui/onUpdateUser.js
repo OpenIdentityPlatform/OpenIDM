@@ -35,7 +35,6 @@
 
 
         var _ = require("lib/lodash"),
-            identityProviders = require("ui/identityProviders"),
             // query all existing identity provider relationships for managed/user/{id}
             existingIDPRelationships = { "result": [] },
             relationshipsToRemove = [];
@@ -50,22 +49,14 @@
         // compare it with the existing idp relationships
         if (object.idpData) {
 
-            // discard any provider the deployment has not configured and enabled; the provider
-            // name ends up in the resource path below, so an unknown name would write to an
-            // arbitrary object. Relationships which already exist are left to the removal pass
-            // below, so an existing link survives its provider being disabled
-            identityProviders.filterConfigured(Object.keys(object.idpData))
-            .filter(function (provider) {
-                var subject = object.idpData[provider].subject,
-                // looks for any existing relationship which matches the current subject and provider
-                // within the current managed user object
-                    doesNotExist = existingIDPRelationships.result.filter(function (existingRelationship) {
-                            return existingRelationship._ref === "managed/" + provider + "/" + subject;
-                        }).length === 0;
-
-                // current provider has to be enabled AND not exist already
-                return object.idpData[provider].enabled !== false && doesNotExist;
-            }).forEach(function (provider) {
+            var idpRelationships = require("ui/idpRelationships"),
+                newProviders = Object.keys(object.idpData).filter(function (provider) {
+                    var profile = object.idpData[provider];
+                    return profile && existingIDPRelationships.result.filter(function (relationship) {
+                        return relationship._ref === "managed/" + provider + "/" + profile.subject;
+                    }).length === 0;
+                });
+            idpRelationships.enabledProviders(object.idpData, newProviders).forEach(function (provider) {
                 // creates a relationship between managed/user/${id} and managed/${provider}
                 openidm.create("managed/" + provider, object.idpData[provider].subject,
                     _.extend({

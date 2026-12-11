@@ -17,7 +17,7 @@
 /*global require, exports, java */
 
 /**
- * Tests the list helpers and isQueryOneOf of router-authz.js.
+ * Tests authorization helpers in router-authz.js.
  *
  * router-authz.js is a script, not a module: it declares its helper functions at top level and
  * then evaluates the current request against the access configuration. The test evaluates the
@@ -63,19 +63,60 @@ exports.test = function () {
         }
     });
 
-    function loadHelpers(source, request) {
+    var managedConfig = {
+        objects: [{
+            name: "example",
+            schema: {
+                properties: {
+                    title: { userEditable: true },
+                    status: { userEditable: false }
+                }
+            }
+        }]
+    };
+    [
+        // changed fields, expected, description
+        [["title", "extra"], true, "allows editable and excepted fields"],
+        [["status", "extra"], false, "denies a non-editable field before an exception"],
+        [["extra", "status"], false, "denies a non-editable field after an exception"]
+    ].forEach(function (testcase) {
+        var patchOperations = testcase[0].map(function (propertyName) {
+                return { field: "/" + propertyName };
+            }),
+            actual = loadHelpers(source, { method: "patch", patchOperations: patchOperations }, managedConfig)
+                .onlyEditableManagedObjectProperties("example", ["extra"]);
+        if (actual !== testcase[1]) {
+            throw { "message": "onlyEditableManagedObjectProperties: " + testcase[2]
+                + " - got <" + actual + ">, expected <" + testcase[1] + ">" };
+        }
+    });
+
+    function loadHelpers(source, request, managedConfig) {
         var context = { security: { authorization: { roles: [] } } },
             logger = { debug: function () {}, trace: function () {} },
             identityServer = { getProjectLocation: function () { return ""; } },
+            httpAccessConfig = { configs: [] },
             load = function () {},
-            openidm = {};
+            openidm = { read: function (path) {
+                if (path === "config/managed") {
+                    return managedConfig;
+                }
+                throw new Error("Unexpected read: " + path);
+            } };
 
         try {
             eval(source);
         } catch (e) {
-            // the trailing access check is expected to reject the stub request
+            if (e.code !== 403) {
+                throw e;
+            }
         }
-        return { contains: contains, containsIgnoreCase: containsIgnoreCase, isQueryOneOf: isQueryOneOf };
+        return {
+            contains: contains,
+            containsIgnoreCase: containsIgnoreCase,
+            isQueryOneOf: isQueryOneOf,
+            onlyEditableManagedObjectProperties: onlyEditableManagedObjectProperties
+        };
     }
 
     function readClasspathResource(path) {

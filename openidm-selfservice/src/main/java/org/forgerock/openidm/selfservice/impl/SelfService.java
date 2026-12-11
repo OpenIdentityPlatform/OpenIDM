@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2016 ForgeRock AS.
- * Portions Copyrighted 2024-2026 3A Systems LLC.
+ * Portions Copyright 2024-2026 3A Systems, LLC.
  */
 package org.forgerock.openidm.selfservice.impl;
 
@@ -20,6 +20,7 @@ import static org.forgerock.http.handler.HttpClientHandler.OPTION_LOADER;
 import static org.forgerock.json.resource.ResourcePath.resourcePath;
 import static org.forgerock.openidm.core.ServerConstants.SELF_SERVICE_CERT_ALIAS;
 import static org.forgerock.openidm.idp.impl.ProviderConfigMapper.providerEnabled;
+import static org.forgerock.selfservice.stages.CommonStateFields.USER_FIELD;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -40,6 +41,7 @@ import org.forgerock.http.spi.Loader;
 import org.forgerock.json.JsonValue;
 import org.forgerock.json.jose.jws.SigningManager;
 import org.forgerock.json.jose.jws.handlers.SigningHandler;
+import org.forgerock.json.resource.BadRequestException;
 import org.forgerock.json.resource.ConnectionFactory;
 import org.forgerock.json.resource.RequestHandler;
 import org.forgerock.json.resource.ResourceException;
@@ -54,17 +56,21 @@ import org.forgerock.openidm.idp.impl.IdentityProviderServiceException;
 import org.forgerock.openidm.idp.impl.ProviderConfigMapper;
 import org.forgerock.openidm.osgi.ComponentContextUtil;
 import org.forgerock.openidm.selfservice.stage.SocialUserDetailsConfig;
+import org.forgerock.selfservice.core.ProcessContext;
 import org.forgerock.selfservice.core.ProcessStore;
 import org.forgerock.selfservice.core.ProgressStage;
 import org.forgerock.selfservice.core.ProgressStageProvider;
+import org.forgerock.selfservice.core.StageResponse;
 import org.forgerock.selfservice.core.config.StageConfig;
 import org.forgerock.selfservice.core.config.StageConfigException;
 import org.forgerock.selfservice.core.snapshot.SnapshotTokenConfig;
 import org.forgerock.selfservice.core.snapshot.SnapshotTokenHandler;
 import org.forgerock.selfservice.core.snapshot.SnapshotTokenHandlerFactory;
 import org.forgerock.selfservice.json.JsonAnonymousProcessServiceBuilder;
+import org.forgerock.selfservice.stages.registration.UserRegistrationStage;
 import org.forgerock.selfservice.stages.tokenhandlers.JwtTokenHandler;
 import org.forgerock.selfservice.stages.tokenhandlers.JwtTokenHandlerConfig;
+import org.forgerock.selfservice.stages.user.UserDetailsStage;
 import org.forgerock.util.Options;
 import org.forgerock.util.encode.Base64;
 import org.osgi.framework.ServiceRegistration;
@@ -114,6 +120,8 @@ public class SelfService implements IdentityProviderListener {
 
     /** config key present if config requires KBA questions */
     private static final String KBA_CONFIG = "kbaConfig";
+
+    private static final String IDP_DATA = "idpData";
 
     // ----- Declarative Service Implementation
 
@@ -263,7 +271,7 @@ public class SelfService implements IdentityProviderListener {
                             progressStageClass.getConstructor(constructors[0].getParameterTypes());
 
                     Object[] parameters = getParameters(constructor);
-                    return constructor.newInstance(parameters);
+                    return guardRegistrationIdpData(progressStageClass, constructor.newInstance(parameters));
 
                 } catch (NoSuchMethodException | InvocationTargetException |
                         IllegalAccessException | InstantiationException e) {
@@ -311,6 +319,40 @@ public class SelfService implements IdentityProviderListener {
                 .withTokenHandlerFactory(newTokenHandlerFactory())
                 .withProcessStore(newProcessStore())
                 .build();
+    }
+
+    private static ProgressStage<StageConfig> guardRegistrationIdpData(
+            Class<?> stageClass, ProgressStage<StageConfig> delegate) {
+        final boolean userDetails = UserDetailsStage.class.equals(stageClass);
+        if (!userDetails && !UserRegistrationStage.class.equals(stageClass)) {
+            return delegate;
+        }
+        return new ProgressStage<StageConfig>() {
+            @Override
+            public JsonValue gatherInitialRequirements(ProcessContext context, StageConfig config)
+                    throws ResourceException {
+                return delegate.gatherInitialRequirements(context, config);
+            }
+
+            @Override
+            public StageResponse advance(ProcessContext context, StageConfig config) throws ResourceException {
+                if (userDetails ? context.getInput().get(USER_FIELD).isDefined(IDP_DATA)
+                        : hasUnverifiedIdpData(context)) {
+                    throw new BadRequestException("idpData is reserved for verified identity provider data");
+                }
+                return delegate.advance(context, config);
+            }
+        };
+    }
+
+    private static boolean hasUnverifiedIdpData(ProcessContext context) {
+        final JsonValue user = context.getState(USER_FIELD);
+        if (user == null || user.get(IDP_DATA).isNull()) {
+            return false;
+        }
+        // Old snapshots can still contain client input. The social stage stores the verified IdP data separately.
+        final JsonValue verifiedIdpData = context.getState(IDP_DATA);
+        return verifiedIdpData == null || !verifiedIdpData.isEqualTo(user.get(IDP_DATA));
     }
 
     private SnapshotTokenHandlerFactory newTokenHandlerFactory() {

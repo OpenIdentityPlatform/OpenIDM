@@ -66,6 +66,7 @@ exports.test = function () {
         updateKeepsExistingLinkOfNoLongerEnabledProvider();
         updateRemovesExistingLinkWhichIdpDataNoLongerNames();
     });
+    testMappedProviderRelationships();
 
     /**
      * Installs the openidm/logger bindings the scripts under test expect, and restores whatever
@@ -84,6 +85,12 @@ exports.test = function () {
             read: function (resourcePath) {
                 var configs = providerConfigs();
 
+                if (resourcePath === "config/managed") {
+                    return { objects: [{
+                        name: "user",
+                        schema: { properties: { idps: { items: { resourceCollection: [{ path: "managed/google" }] } } } }
+                    }] };
+                }
                 if (resourcePath === "identityProviders") {
                     return identityProviders();
                 }
@@ -632,3 +639,120 @@ exports.test = function () {
         }
     }
 };
+
+function testMappedProviderRelationships() {
+    var _ = require("lib/lodash"),
+        created = [],
+        removed = [],
+        existing = [],
+        identityProvidersAvailable = true,
+        idpCollections = [
+            { path: "managed/exampleProvider" },
+            { path: "managed/disabledProvider" },
+            { path: "managed/unknownProvider" }
+        ],
+        openidm = {
+            read: function (path) {
+                if (path === "identityProviders") {
+                    if (!identityProvidersAvailable) {
+                        throw {
+                            message: "No IdP service",
+                            javaException: new org.forgerock.json.resource.NotFoundException("No IdP service")
+                        };
+                    }
+                    // The service exposes only currently enabled providers.
+                    return { providers: [{ name: "exampleProvider" }, { name: "unmappedProvider" }] };
+                }
+                if (path === "config/managed") {
+                    return { objects: [{
+                        name: "user",
+                        schema: { properties: { idps: { items: { resourceCollection: idpCollections } } } }
+                    }] };
+                }
+                if (path.indexOf("config/identityProvider/") === 0) {
+                    return null;
+                }
+                throw new Error("Unexpected read " + path);
+            },
+            query: function () {
+                return { result: existing };
+            },
+            create: function (path, subject, content) {
+                created.push({ path: path, subject: subject, content: content });
+            },
+            "delete": function (path, revision) {
+                removed.push({ path: path, revision: revision });
+            }
+        },
+        onCreate = loadModule("ui/onCreateUser"),
+        onUpdate = loadModule("ui/onUpdateUser"),
+        profile = { subject: "external-id", rawProfile: { displayName: "Example" } },
+        user = {
+            _id: "local-id",
+            idpData: {
+                exampleProvider: profile,
+                disabledProvider: profile,
+                unknownProvider: profile,
+                unmappedProvider: profile
+            }
+        };
+
+    onCreate.createIdpRelationships(user);
+    assertEqual("registration creates only the active and mapped IdP record", created, [{
+        path: "managed/exampleProvider",
+        subject: "external-id",
+        content: { displayName: "Example" }
+    }]);
+    assertEqual("registration links the new IdP record", user.idps, [{ _ref: "managed/exampleProvider/external-id" }]);
+
+    created = [];
+    onUpdate.updateIdpRelationships(user);
+    assertEqual("linking creates only the active and mapped IdP record", created, [{
+        path: "managed/exampleProvider",
+        subject: "external-id",
+        content: { user: { _ref: "managed/user/local-id" }, displayName: "Example" }
+    }]);
+
+    created = [];
+    existing = [{ _ref: "managed/exampleProvider/external-id", _rev: "1" }];
+    onUpdate.updateIdpRelationships({ _id: "local-id", idpData: { exampleProvider: profile } });
+    assertEqual("an existing link is preserved", { created: created, removed: removed }, { created: [], removed: [] });
+
+    onUpdate.updateIdpRelationships({ _id: "local-id", idpData: { exampleProvider: { enabled: false } } });
+    assertEqual("unlinking removes the existing IdP record", removed, [{
+        path: "managed/exampleProvider/external-id",
+        revision: "1"
+    }]);
+
+    identityProvidersAvailable = false;
+    existing = [];
+    onCreate.createIdpRelationships(user);
+    onUpdate.updateIdpRelationships(user);
+    assertEqual("an absent IdP service prevents profile creation", created, []);
+    assertEqual("an absent IdP service leaves no new relationships", user.idps, []);
+
+    function assertEqual(description, actual, expected) {
+        if (!_.isEqual(actual, expected)) {
+            throw { message: description + ": got " + JSON.stringify(actual) + ", expected " + JSON.stringify(expected) };
+        }
+    }
+
+    function loadModule(name) {
+        if (name.indexOf("ui/") !== 0) {
+            return require(name);
+        }
+        var stream = java.lang.Thread.currentThread().getContextClassLoader()
+            .getResourceAsStream("bin/defaults/script/" + name + ".js"),
+            exports = {};
+        if (stream === null) {
+            throw new Error("Script not found on the classpath: " + name);
+        }
+        try {
+            var script = String(new java.lang.String(stream.readAllBytes(), "UTF-8"));
+            new Function("exports", "require", "openidm", script)(exports, loadModule, openidm);
+            return exports;
+        } finally {
+            stream.close();
+        }
+    }
+}
