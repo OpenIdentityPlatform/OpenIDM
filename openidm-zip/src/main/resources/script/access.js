@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2011-2016 ForgeRock AS.
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 // A configuration for allowed HTTP requests. Each entry in the configuration contains a pattern
 // to match against the incoming request ID and, in the event of a match, the associated roles,
@@ -317,7 +318,7 @@ var httpAccessConfig =
         {
             "pattern"   : "workflow/processdefinition/*",
             "roles"     : "openidm-authorized",
-            "methods"   : "*",
+            "methods"   : "read",
             "actions"   : "read",
             "customAuthz": "isOneOfMyWorkflows()"
         },

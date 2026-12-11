@@ -17,16 +17,16 @@
 /*global require, exports, java */
 
 /**
- * Tests authorization helpers in router-authz.js.
+ * Tests the router-authz.js helpers and the default workflow definition access policy.
  *
  * router-authz.js is a script, not a module: it declares its helper functions at top level and
- * then evaluates the current request against the access configuration. The test evaluates the
- * real script inside a function with stubbed host globals; the function declarations are hoisted,
- * so they stay reachable even though the trailing access check throws for the stub request.
+ * then evaluates the current request against the access configuration. The fixture evaluates
+ * both scripts in a shared scope with stubbed host globals and captures the access decision.
  */
 exports.test = function () {
     var source = readClasspathResource("bin/defaults/script/router-authz.js"),
-        helpers = loadHelpers(source, { method: "read", resourcePath: "info/ping" });
+        accessSource = readClasspathResource("script/access.js"),
+        helpers = evaluateRouter({ method: "read", resourcePath: "info/ping" });
 
     [
         // function, list, value, expected, description
@@ -55,7 +55,7 @@ exports.test = function () {
         [{ _queryId: "query-all-ids" }, false, "patch-by-query with another _queryId"]
     ].forEach(function (testcase) {
         var additionalParameters = testcase[0], expected = testcase[1], scenario = testcase[2],
-            actual = loadHelpers(source, { method: "action", action: "patch", resourcePath: "managed/user",
+            actual = evaluateRouter({ method: "action", action: "patch", resourcePath: "managed/user",
                     additionalParameters: additionalParameters, content: [] })
                 .isQueryOneOf({ "managed/user": ["for-userName"] });
         if (actual !== expected) {
@@ -83,7 +83,8 @@ exports.test = function () {
         var patchOperations = testcase[0].map(function (propertyName) {
                 return { field: "/" + propertyName };
             }),
-            actual = loadHelpers(source, { method: "patch", patchOperations: patchOperations }, managedConfig)
+            actual = evaluateRouter({ method: "patch", resourcePath: "managed/example/record",
+                patchOperations: patchOperations }, null, { read: function () { return managedConfig; } })
                 .onlyEditableManagedObjectProperties("example", ["extra"]);
         if (actual !== testcase[1]) {
             throw { "message": "onlyEditableManagedObjectProperties: " + testcase[2]
@@ -91,27 +92,57 @@ exports.test = function () {
         }
     });
 
-    function loadHelpers(source, request, managedConfig) {
-        var context = { security: { authorization: { roles: [] } } },
+    testWorkflowDefinitionAccess();
+
+    function testWorkflowDefinitionAccess() {
+        var authorization = { id: "test-user", component: "managed/user", roles: ["openidm-authorized"] },
+            openidm = {
+                read: function (path) {
+                    if (path !== "endpoint/getprocessesforuser") {
+                        throw { "message": "Unexpected read: " + path };
+                    }
+                    return { processes: [{ _id: "visible-process" }] };
+                }
+            };
+
+        assertAccess("read", "visible-process", true);
+        assertAccess("read", "unlisted-process", false);
+        ["create", "update", "delete", "patch", "query", "script"].forEach(function (method) {
+            assertAccess(method, "visible-process", false);
+        });
+        // The action name satisfies the rule's action filter so this checks the method restriction.
+        assertAccess("action", "visible-process", false, "read");
+
+        function assertAccess(method, definitionId, expected, action) {
+            var request = { method: method, resourcePath: "workflow/processdefinition/" + definitionId, action: action },
+                actual = evaluateRouter(request, authorization, openidm).allowed;
+            if (actual !== expected) {
+                throw { "message": method + " " + request.resourcePath
+                    + ": allowed=" + actual + ", expected=" + expected };
+            }
+        }
+    }
+
+    function evaluateRouter(request, authorization, openidm) {
+        var context = { security: { authorization: authorization || { roles: [] } } },
             logger = { debug: function () {}, trace: function () {} },
             identityServer = { getProjectLocation: function () { return ""; } },
             httpAccessConfig = { configs: [] },
             load = function () {},
-            openidm = { read: function (path) {
-                if (path === "config/managed") {
-                    return managedConfig;
-                }
-                throw new Error("Unexpected read: " + path);
-            } };
+            allowed = true;
 
+        // OpenIDM loads access.js into the router's scope. Evaluate it here before running the router.
+        eval(accessSource);
         try {
             eval(source);
         } catch (e) {
-            if (e.code !== 403) {
+            if (!e || e.code !== 403) {
                 throw e;
             }
+            allowed = false;
         }
         return {
+            allowed: allowed,
             contains: contains,
             containsIgnoreCase: containsIgnoreCase,
             isQueryOneOf: isQueryOneOf,
