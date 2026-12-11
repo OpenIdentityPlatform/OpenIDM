@@ -12,15 +12,17 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS
- * Portions copyright 2026 3A Systems LLC
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 package org.forgerock.openidm.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.forgerock.caf.authentication.framework.AuthenticationFilter.AuthenticationModuleBuilder.configureModule;
 import static org.forgerock.json.JsonValue.*;
 import static org.forgerock.json.resource.Requests.newActionRequest;
 import static org.forgerock.json.resource.Requests.newReadRequest;
 import static org.forgerock.openidm.auth.AuthenticationService.Action;
+import static org.forgerock.util.promise.Promises.newResultPromise;
 import static org.assertj.core.api.Assertions.fail;
 import static org.mockito.Matchers.any;
 import static org.mockito.Mockito.doNothing;
@@ -33,9 +35,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import javax.security.auth.callback.CallbackHandler;
 import javax.security.auth.message.MessageInfo;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -44,10 +49,22 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.forgerock.caf.authentication.api.AuthenticationException;
+import org.forgerock.caf.authentication.framework.AuditApi;
+import org.forgerock.caf.authentication.framework.AuthenticationFilter;
 import org.forgerock.http.Filter;
+import org.forgerock.http.protocol.Request;
+import org.forgerock.http.protocol.Response;
+import org.forgerock.http.protocol.Status;
+import org.forgerock.jaspi.modules.openid.OpenIdConnectModule;
+import org.forgerock.jaspi.modules.openid.resolvers.service.OpenIdResolverServiceConfigurator;
+import org.forgerock.jaspi.modules.openid.resolvers.service.OpenIdResolverServiceConfiguratorImpl;
 import org.forgerock.jaspi.modules.session.jwt.JwtSessionModule;
 import org.forgerock.json.JsonPointer;
 import org.forgerock.json.JsonValue;
+import org.forgerock.json.jose.common.JwtReconstruction;
+import org.forgerock.json.jose.jws.SignedJwt;
+import org.forgerock.json.jose.jws.handlers.SigningHandler;
+import org.forgerock.json.jose.jwt.JwtClaimsSet;
 import org.forgerock.json.resource.ActionResponse;
 import org.forgerock.json.resource.ReadRequest;
 import org.forgerock.json.resource.ResourceException;
@@ -65,6 +82,7 @@ import org.forgerock.util.test.assertj.AssertJPromiseAssert;
 import org.osgi.service.component.ComponentContext;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 public class AuthenticationServiceTest {
@@ -138,6 +156,69 @@ public class AuthenticationServiceTest {
         assertThat(amendedAuthentication.get(AUTH_MODULES).asList())
                 .containsAll(authenticationJson.get(AUTH_MODULES).asList());
 
+    }
+
+    @DataProvider
+    public Object[][] socialOidcAudiences() {
+        return new Object[][] {
+            {"social-client", Status.OK},
+            {"different-client", Status.UNAUTHORIZED}
+        };
+    }
+
+    @Test(dataProvider = "socialOidcAudiences")
+    public void generatedSocialModuleBindsTheAudience(String audience, Status expectedStatus) throws Exception {
+        String issuer = "https://issuer.example.invalid";
+        googleIdentityProvider.put("client_id", "social-client");
+        googleIdentityProvider.remove("well-known");
+
+        IdentityProviderService identityProviders = mock(IdentityProviderService.class);
+        when(identityProviders.getIdentityProviders()).thenReturn(
+                List.of(ProviderConfigMapper.toProviderConfig(googleIdentityProvider)));
+        authenticationService.bindIdentityProviderService(identityProviders);
+        authenticationService.setConfig(authenticationJson);
+        authenticationService.amendAuthConfig(authenticationJson.get(AUTH_MODULES));
+
+        JsonValue settings = authenticationJson.get(AUTH_MODULES).get(1).get("properties");
+        JsonValue resolver = settings.get("resolvers").get(0);
+        assertThat(resolver.get("client_id").asString()).isEqualTo("social-client");
+        // Supply a local resolver configuration for this test without using discovery.
+        resolver.put("issuer", issuer);
+        resolver.put("clientSecret", "fixture-secret-32-characters-long");
+
+        JwtClaimsSet claims = new JwtClaimsSet();
+        claims.setIssuer(issuer);
+        claims.setSubject("fixture-subject");
+        claims.setExpirationTime(new Date(System.currentTimeMillis() + 60_000));
+        claims.put("aud", audience);
+
+        // The request carries an inert marker. The JWT exists only as in-memory test data.
+        String fixture = "test-claims";
+        SignedJwt jwt = mock(SignedJwt.class);
+        when(jwt.getClaimsSet()).thenReturn(claims);
+        when(jwt.verify(any(SigningHandler.class))).thenReturn(true);
+        JwtReconstruction reconstruction = mock(JwtReconstruction.class);
+        when(reconstruction.reconstructJwt(fixture, SignedJwt.class)).thenReturn(jwt);
+
+        Constructor<OpenIdConnectModule> constructor = OpenIdConnectModule.class.getDeclaredConstructor(
+                OpenIdResolverServiceConfigurator.class, JwtReconstruction.class, Map.class,
+                CallbackHandler.class, String.class);
+        constructor.setAccessible(true);
+        OpenIdConnectModule module = constructor.newInstance(new OpenIdResolverServiceConfiguratorImpl(),
+                reconstruction, Map.of(), null, "authToken");
+        Filter filter = AuthenticationFilter.builder()
+                .auditApi(mock(AuditApi.class))
+                .authModules(configureModule(module).withSettings(settings.asMap()))
+                .build();
+
+        Request request = new Request().setMethod("GET").setUri("https://openidm.example.invalid/");
+        request.getHeaders().put("authToken", fixture);
+        AttributesContext context = new AttributesContext(new RootContext());
+        Response response = filter.filter(context, request,
+                (authenticated, accepted) -> newResultPromise(new Response(Status.OK))).getOrThrowUninterruptibly();
+
+        assertThat(response.getStatus()).as("HTTP response: %s", response.getEntity().getString())
+                .isEqualTo(expectedStatus);
     }
 
     @Test

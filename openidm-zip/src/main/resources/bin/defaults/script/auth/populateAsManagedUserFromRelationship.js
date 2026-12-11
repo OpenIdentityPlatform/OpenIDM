@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 3A Systems, LLC.
  */
 
 /*global security, properties, openidm */
@@ -89,7 +90,7 @@
         "provider" : provider,
         "roles": managedUser.authzRoles ?
             _.uniq(
-                security.authorization.roles.concat(
+                _.toArray(security.authorization.roles).concat(
                     _.map(managedUser.authzRoles, function (r) {
                         // appending empty string gets the value from java into a format more familiar to JS
                         return org.forgerock.json.resource.ResourcePath.valueOf(r._ref).leaf() + "";
@@ -99,6 +100,6 @@
             security.authorization.roles
     };
 
-    return security;
+    return require('auth/customAuthz').setProtectedAttributes(security);
 
 }());

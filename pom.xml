@@ -392,6 +392,14 @@
                     mvn versions:display-dependency-updates
                     mvn versions:use-latest-versions
             -->
+            <!-- Import Commons first so its bundle versions take precedence over the OpenICF BOM. -->
+            <dependency>
+                <groupId>org.openidentityplatform.commons</groupId>
+                <artifactId>parent</artifactId>
+                <version>3.2.3</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.openidentityplatform</groupId>
                 <artifactId>openicf</artifactId>
