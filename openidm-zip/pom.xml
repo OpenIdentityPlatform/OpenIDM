@@ -29,7 +29,7 @@
     <parent>
         <groupId>org.openidentityplatform.openidm</groupId>
         <artifactId>openidm-project</artifactId>
-        <version>7.1.3-SNAPSHOT</version>
+        <version>7.2.0</version>
     </parent>
     <artifactId>openidm-zip</artifactId>
     <name>OpenIDM ZIP file assembly</name>
@@ -803,46 +803,23 @@
                             <target>
                                 <mkdir dir="${project.build.directory}/opendj-compatibility-fragments" />
                                 <!-- Export the same Grizzly classes under versions OpenDJ 5.2.1 accepts. -->
-                                <jar destfile="${project.build.directory}/opendj-compatibility-fragments/openidm-grizzly-compat-fragment.jar"
-                                     whenmanifestonly="create">
+                                <jar destfile="${project.build.directory}/opendj-compatibility-fragments/openidm-grizzly-compat-fragment.jar" whenmanifestonly="create">
                                     <manifest>
                                         <attribute name="Bundle-ManifestVersion" value="2" />
                                         <attribute name="Bundle-SymbolicName" value="org.openidentityplatform.openidm.grizzly.compat" />
                                         <attribute name="Bundle-Version" value="1.0.0" />
                                         <attribute name="Fragment-Host" value="org.glassfish.grizzly.framework;bundle-version=&quot;[4.0.2,4.0.2]&quot;" />
-                                        <attribute name="Export-Package" value='
-                                            org.glassfish.grizzly.impl;version="3.0.1";uses:="org.glassfish.grizzly",
-                                            org.glassfish.grizzly.nio;version="3.0.1";uses:="org.glassfish.grizzly,org.glassfish.grizzly.asyncqueue,org.glassfish.grizzly.attributes,org.glassfish.grizzly.impl,org.glassfish.grizzly.memory,org.glassfish.grizzly.monitoring,org.glassfish.grizzly.nio.tmpselectors",
-                                            org.glassfish.grizzly.utils;version="3.0.1";uses:="org.glassfish.grizzly,org.glassfish.grizzly.attributes,org.glassfish.grizzly.filterchain,org.glassfish.grizzly.impl,org.glassfish.grizzly.memory,org.glassfish.grizzly.utils.conditions"' />
+                                        <attribute name="Export-Package" value=" org.glassfish.grizzly.impl;version=&quot;3.0.1&quot;;uses:=&quot;org.glassfish.grizzly&quot;,                                             org.glassfish.grizzly.nio;version=&quot;3.0.1&quot;;uses:=&quot;org.glassfish.grizzly,org.glassfish.grizzly.asyncqueue,org.glassfish.grizzly.attributes,org.glassfish.grizzly.impl,org.glassfish.grizzly.memory,org.glassfish.grizzly.monitoring,org.glassfish.grizzly.nio.tmpselectors&quot;,                                             org.glassfish.grizzly.utils;version=&quot;3.0.1&quot;;uses:=&quot;org.glassfish.grizzly,org.glassfish.grizzly.attributes,org.glassfish.grizzly.filterchain,org.glassfish.grizzly.impl,org.glassfish.grizzly.memory,org.glassfish.grizzly.utils.conditions&quot;" />
                                     </manifest>
                                 </jar>
                                 <!-- The published opendj-core 5.2.1 manifest omits Import-Package. -->
-                                <jar destfile="${project.build.directory}/opendj-compatibility-fragments/openidm-opendj-core-imports-fragment.jar"
-                                     whenmanifestonly="create">
+                                <jar destfile="${project.build.directory}/opendj-compatibility-fragments/openidm-opendj-core-imports-fragment.jar" whenmanifestonly="create">
                                     <manifest>
                                         <attribute name="Bundle-ManifestVersion" value="2" />
                                         <attribute name="Bundle-SymbolicName" value="org.openidentityplatform.openidm.opendj.core.imports" />
                                         <attribute name="Bundle-Version" value="1.0.0" />
                                         <attribute name="Fragment-Host" value="org.openidentityplatform.opendj.core;bundle-version=&quot;[5.2.1,5.2.1]&quot;" />
-                                        <attribute name="Import-Package" value='
-                                            com.fasterxml.jackson.core;version="[2.18,3)",
-                                            com.fasterxml.jackson.core.io;version="[2.18,3)",
-                                            com.fasterxml.jackson.core.type;version="[2.18,3)",
-                                            com.fasterxml.jackson.databind;version="[2.18,3)",
-                                            com.sun.security.auth.callback;resolution:=optional,
-                                            com.sun.security.auth.module;resolution:=optional,
-                                            io.reactivex.rxjava3.core;version="[3.1,4)",
-                                            io.reactivex.rxjava3.disposables;version="[3.1,4)",
-                                            io.reactivex.rxjava3.functions;version="[3.1,4)",
-                                            javax.crypto,javax.crypto.spec,javax.net.ssl,javax.security.auth,
-                                            javax.security.auth.callback,javax.security.auth.login,javax.security.auth.x500,javax.security.sasl,
-                                            org.forgerock.i18n;version="[3.2,4)",
-                                            org.forgerock.i18n.slf4j;version="[3.2,4)",
-                                            org.forgerock.util;version="[3.2,4)",
-                                            org.forgerock.util.promise;version="[3.2,4)",
-                                            org.forgerock.util.time;version="[3.2,4)",
-                                            org.reactivestreams;version="[1.0,2)",
-                                            sun.net.util;resolution:=optional' />
+                                        <attribute name="Import-Package" value=" com.fasterxml.jackson.core;version=&quot;[2.18,3)&quot;,                                             com.fasterxml.jackson.core.io;version=&quot;[2.18,3)&quot;,                                             com.fasterxml.jackson.core.type;version=&quot;[2.18,3)&quot;,                                             com.fasterxml.jackson.databind;version=&quot;[2.18,3)&quot;,                                             com.sun.security.auth.callback;resolution:=optional,                                             com.sun.security.auth.module;resolution:=optional,                                             io.reactivex.rxjava3.core;version=&quot;[3.1,4)&quot;,                                             io.reactivex.rxjava3.disposables;version=&quot;[3.1,4)&quot;,                                             io.reactivex.rxjava3.functions;version=&quot;[3.1,4)&quot;,                                             javax.crypto,javax.crypto.spec,javax.net.ssl,javax.security.auth,                                             javax.security.auth.callback,javax.security.auth.login,javax.security.auth.x500,javax.security.sasl,                                             org.forgerock.i18n;version=&quot;[3.2,4)&quot;,                                             org.forgerock.i18n.slf4j;version=&quot;[3.2,4)&quot;,                                             org.forgerock.util;version=&quot;[3.2,4)&quot;,                                             org.forgerock.util.promise;version=&quot;[3.2,4)&quot;,                                             org.forgerock.util.time;version=&quot;[3.2,4)&quot;,                                             org.reactivestreams;version=&quot;[1.0,2)&quot;,                                             sun.net.util;resolution:=optional" />
                                     </manifest>
                                 </jar>
                             </target>
