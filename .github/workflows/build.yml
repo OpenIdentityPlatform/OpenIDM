@@ -120,7 +120,7 @@ jobs:
       - name: Test on Windows
         if: runner.os == 'Windows'
         run: |
-          unzip openidm-zip/target/openidm-*.zip
+          Expand-Archive -Path 'openidm-zip/target/openidm-*.zip' -DestinationPath .
           cd openidm
           cmd /c "START /b startup.bat"
           Start-Sleep -s 180
