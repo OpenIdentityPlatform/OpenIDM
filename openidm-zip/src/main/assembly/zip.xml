@@ -25,13 +25,6 @@
     </formats>
     <fileSets>
         <fileSet>
-            <directory>${project.build.directory}/opendj-compatibility-fragments</directory>
-            <outputDirectory>/openidm/bundle</outputDirectory>
-            <includes>
-                <include>*.jar</include>
-            </includes>
-        </fileSet>
-        <fileSet>
             <directory>${basedir}/src/main/resources/security</directory>
             <outputDirectory>/openidm/security</outputDirectory>
             <fileMode>0600</fileMode>
