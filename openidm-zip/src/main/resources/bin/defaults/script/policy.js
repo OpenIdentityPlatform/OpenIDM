@@ -405,6 +405,46 @@ policyImpl = (function (){
             fullObject_server = {},
             i;
 
+        // Literal containment in O(n + m) (Knuth-Morris-Pratt). Not value.match(), which compiles its
+        // argument into a RegExp and would let the caller supply the pattern as well as the subject,
+        // driving the engine into catastrophic backtracking; and not value.indexOf(), a naive
+        // O(n * m) scan, since both strings come from the caller (GHSA-f44v-5pj6-2r98). Nested
+        // because the source of this function also runs on the client (clientValidation).
+        function containsLiteral(haystack, needle) {
+            var border = [0],
+                k = 0,
+                c,
+                i,
+                j;
+
+            if (needle.length === 0) {
+                return true;
+            }
+            for (i = 1; i < needle.length; i++) {
+                c = needle.charAt(i);
+                while (k > 0 && c !== needle.charAt(k)) {
+                    k = border[k - 1];
+                }
+                if (c === needle.charAt(k)) {
+                    k++;
+                }
+                border[i] = k;
+            }
+            for (i = 0, j = 0; i < haystack.length; i++) {
+                c = haystack.charAt(i);
+                while (j > 0 && c !== needle.charAt(j)) {
+                    j = border[j - 1];
+                }
+                if (c === needle.charAt(j)) {
+                    j++;
+                }
+                if (j === needle.length) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // legacy csv support
         if (typeof params.disallowedFields === "string") {
             fieldArray = params.disallowedFields.split(',');
@@ -427,7 +467,7 @@ policyImpl = (function (){
                     fullObject[fieldArray[i]] = fullObject_server[fieldArray[i]];
                 }
 
-                if (typeof(fullObject[fieldArray[i]]) === "string" && value.match(fullObject[fieldArray[i]])) {
+                if (typeof(fullObject[fieldArray[i]]) === "string" && containsLiteral(value, fullObject[fieldArray[i]])) {
                     return [{"policyRequirement": "CANNOT_CONTAIN_OTHERS", params: {"disallowedFields": fieldArray[i]}}];
                 }
             }

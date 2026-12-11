@@ -25,7 +25,8 @@ var logger = (function () {
     return { trace: noOp, debug: noOp, info: noOp, warn: noOp, error: noOp };
 }());
 
-[ "policyFilterTest",
+[ "policyTest",
+  "policyFilterTest",
   "policyUniqueTest",
   "routerAuthzTest",
   "queryFilterTest",
