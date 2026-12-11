@@ -38,7 +38,8 @@ var logger = (function () {
   "postOperationRolesTest",
   "managedPatchHelperTest",
   "connectionPoolPatchHelperTest",
-  "idpRelationshipsTest"]
+  "idpRelationshipsTest",
+  "emailPolicyTest"]
     .forEach(function (module) {
         require (module).test();
     });

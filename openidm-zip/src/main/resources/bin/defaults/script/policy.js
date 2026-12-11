@@ -383,13 +383,19 @@ policyImpl = (function (){
     };
 
     policyFunctions.validEmailAddressFormat = function(fullObject, value, params, property) {
-        var pattern = /.+@.+\..+/i,
+        // The value comes from the caller, so matching it must stay linear in its length
+        // (GHSA-hvf6-f983-5qc7). The pattern is anchored, and the classes next to each "@" and "."
+        // exclude that separator, so there is one way to split a value and nothing to backtrack
+        // through; the unanchored /.+@.+\..+/ restarted at every offset and was quadratic. Values
+        // over 254 characters, the RFC 5321 limit for an address, are rejected before matching.
+        var maxLength = 254,
+            pattern = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/,
             isRequired = _.find(this.failedPolicyRequirements, function (fpr) {
                 return fpr.policyRequirement === "REQUIRED";
             }),
             isNonEmptyString = (typeof(value) === "string" && value.length),
             valuePassesRegexp = (function (v) {
-                var testResult = isNonEmptyString ? pattern.test(v) : false;
+                var testResult = isNonEmptyString ? (v.length <= maxLength && pattern.test(v)) : false;
                 return testResult;
             }(value));
 
