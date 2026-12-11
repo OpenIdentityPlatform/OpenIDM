@@ -21,7 +21,7 @@
   ~ with the fields enclosed by brackets [] replaced by
   ~ your own identifying information:
   ~ "Portions Copyrighted [year] [name of copyright owner]"
-  ~ Portions Copyrighted 2019-2025 3A Systems LLC.
+  ~ Portions Copyright 2019-2026 3A Systems, LLC.
   -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
@@ -140,6 +140,18 @@
 								<packaging>js</packaging>
 								<file>${basedir}/extlib/form2js.js</file>
 								<generatePom>true</generatePom>
+							</configuration>
+						</execution>
+						<!-- Install the descriptor even when the JavaScript is already cached. -->
+						<execution>
+							<id>install-handlebars-pom</id>
+							<goals>
+								<goal>install-file</goal>
+							</goals>
+							<phase>validate</phase>
+							<configuration>
+								<file>${basedir}/extlib/handlebars-4.7.7.pom</file>
+								<pomFile>${basedir}/extlib/handlebars-4.7.7.pom</pomFile>
 							</configuration>
 						</execution>
 					</executions>
@@ -284,6 +296,14 @@
 								https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.0.5/handlebars.js
                         	</downloadUrl>
                         </artifactItem>
+						<artifactItem>
+							<groupId>org.openidentityplatform.commons.ui.libs</groupId>
+							<artifactId>handlebars</artifactId>
+							<version>4.7.7</version>
+							<packaging>js</packaging>
+							<generatePom>false</generatePom>
+							<downloadUrl>https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/{version}/{artifactId}.{packaging}</downloadUrl>
+						</artifactItem>
                         <artifactItem>
 							<groupId>org.openidentityplatform.commons.ui.libs</groupId>
 			                <artifactId>redux</artifactId>
