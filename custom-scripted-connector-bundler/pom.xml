@@ -39,21 +39,6 @@
     <description>This is a tool to bundle the Groovy connector using configured bundle name and configuration
         parameters without the user needing to write connector code manually (aside from the Groovy scripts).
     </description>
-    <url>http://openidm.forgerock.org/tools/custom-scripted-connector-bundler/</url>
-    <scm>
-        <connection>scm:svn:https://svn.forgerock.org/openidm/trunk/tools/custom-scripted-connector-bundler</connection>
-        <developerConnection>scm:svn:https://svn.forgerock.org/openidm/trunk/tools/custom-scripted-connector-bundler</developerConnection>
-        <url>http://sources.forgerock.org/browse/openidm/trunk/tools/custom-scripted-connector-bundler</url>
-      <tag>HEAD</tag>
-  </scm>
-    <issueManagement>
-        <system>jira</system>
-        <url>https://bugster.forgerock.org/jira/browse/OPENIDM</url>
-    </issueManagement>
-    <ciManagement>
-        <system>jenkins</system>
-        <url>http://builds.forgerock.org/job/OpenIDM</url>
-    </ciManagement>
     <properties>
         <!-- maven-compiler-plugin -->
         <openicf.osgi.import.defaults>
