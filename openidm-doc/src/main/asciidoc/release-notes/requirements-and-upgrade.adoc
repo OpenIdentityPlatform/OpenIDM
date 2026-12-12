@@ -1,0 +1,46 @@
+////
+The contents of this file are subject to the terms of the Common Development and
+Distribution License (the License). You may not use this file except in compliance with the
+License.
+
+You can obtain a copy of the License at legal/CDDLv1.0.txt. See the License for the
+specific language governing permission and limitations under the License.
+
+When distributing Covered Software, include this CDDL Header Notice in each file and include
+the License file at legal/CDDLv1.0.txt. If applicable, add the following below the CDDL
+Header, with the fields enclosed by brackets [] replaced by your own identifying
+information: "Portions copyright [year] [name of copyright owner]".
+
+Copyright 2026 3A Systems, LLC.
+////
+
+:table-caption!:
+
+[#release-requirements]
+== Requirements and Upgrade Considerations
+
+=== Java and the Repository
+
+OpenIDM 7.2.0 requires a 64-bit Java 17 or later runtime. Project CI for the release covers Java 17, 21, 25, and 27 on Linux, and Java 17 and 27 on macOS and Windows. The project container images include Java 25. See xref:../install-guide/chap-install.adoc#java-prerequisites[Java Environment].
+
+The distribution includes Apache Felix, embedded Jetty, and an embedded OrientDB repository for evaluation. For production, the xref:../install-guide/chap-repository.adoc#chap-repository[JDBC repository guide] covers MySQL, Microsoft SQL Server, Oracle Database, PostgreSQL, and IBM Db2.
+
+=== Plan an Upgrade
+
+Follow xref:../install-guide/chap-update.adoc#update-process[Plan the Upgrade] to back up your project, repository, keys, and connector versions. Deploy the target ZIP into a new directory or recreate the container with the target tag. Rehearse the migration with a copy of your configuration and data before changing production. For installations using the embedded evaluation repository, account for the move from OrientDB 2.x to 3.x in OpenIDM 7.1. See xref:../install-guide/chap-update.adoc#upgrade-orientdb[Plan a Migration From the Evaluation Repository].
+
+* If a managed property still specifies `MD5` or `SHA-1` in `secureHash`, change it to `SHA-256` or stronger before the next write. See xref:../integrators-guide/chap-users-groups-roles.adoc#encoding-salted-hash[Encoding Attribute Values by Using Salted Hash Algorithms].
+* For SMTP servers that require STARTTLS, set `starttls.required` to `true` in `external.email` and verify that the server presents a trusted certificate. See xref:../integrators-guide/chap-mail.adoc#setup-outbound-email[Setting Up Outbound Email].
+* Retest customized self-service registration, OIDC providers, correlation queries, and workflow permissions against the target configuration.
+
+[#openicf-upgrade]
+=== OpenICF Upgrade Checks
+
+* For SSH and Kerberos, prepare an OpenSSH `known_hosts` file for the SSH host and port on each machine that runs the connector. Set `knownHostsFile` if you use a path other than the connector JVM's default. Check that the SSH server offers a supported host key algorithm. See xref:../connectors-guide/chap-ssh.adoc#ssh-authentication[Configuring Authentication to the SSH Server].
+* For a remote Java Connector Server, upgrade it separately and provision a deployment-specific shared key on both sides. For TLS connections, use a certificate trusted by OpenIDM that matches the host in the connector server address. Retest each server and its connectors before resuming provisioning. See xref:../integrators-guide/chap-resource-conf.adoc#installing-connector-servers[Installing Connector Servers].
+* Check custom connector bundles and the `connectorRef.bundleVersion` ranges in provisioners against the installed versions. Test the connector operations, access to target systems, and reconciliation in staging.
+* For CSV LiveSync, preserve the snapshot associated with the stored sync token. If that snapshot is unavailable, reconcile the source and reset the token before resuming the job. See xref:../connectors-guide/chap-csv.adoc#csv-connector-livesync[Detecting Changes to the CSV File].
+
+=== Known Issues and Help
+
+See the link:https://github.com/OpenIdentityPlatform/OpenIDM/issues[OpenIDM issue tracker] for reported problems and the link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories[OpenIDM] and link:https://github.com/OpenIdentityPlatform/OpenICF/security/advisories[OpenICF] advisories for affected versions and remediation. When reporting an issue, include the OpenIDM, Java, repository, and connector versions that apply.

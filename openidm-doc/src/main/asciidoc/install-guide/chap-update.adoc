@@ -22,7 +22,7 @@
 [#chap-update]
 == Updating OpenIDM
 
-OpenIDM 7 distributions omit the maintenance and update service. Plan a new installation from the target ZIP or container image, with a tested configuration and repository migration. Review the link:https://github.com/OpenIdentityPlatform/OpenIDM/releases[release notes] for both the source and target and for each intervening release that affects your deployment.
+OpenIDM 7 distributions omit the maintenance and update service. Plan a new installation from the target ZIP or container image, with a tested configuration and repository migration. See the xref:../release-notes/requirements-and-upgrade.adoc#release-requirements[release requirements and compatibility checks]. Review the link:https://github.com/OpenIdentityPlatform/OpenIDM/releases[GitHub release records] for the source, the target, and each intervening release that affects your deployment.
 
 [#update-process]
 === Plan the Upgrade
