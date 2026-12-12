@@ -90,6 +90,7 @@ jobs:
           title: OpenIDM
           version: ~
           nav:
+            - modules/release-notes/nav.adoc
             - modules/getting-started/nav.adoc
             - modules/install-guide/nav.adoc
             - modules/samples-guide/nav.adoc

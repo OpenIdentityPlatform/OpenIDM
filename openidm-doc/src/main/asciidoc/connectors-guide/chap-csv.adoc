@@ -56,7 +56,7 @@ The connector handles the `+__ACCOUNT__+` object class. The UID column maps to `
 
 LiveSync uses the sync token to find a previous copy stored next to the configured file. The connector compares rows by their UID column and reports creations, updates, and deletions. Supply a full snapshot at each refresh. A row omitted from a partial export is treated as deleted.
 
-If the token is missing or its snapshot is unavailable, the connector establishes a new baseline from the current file. Run reconciliation to recover changes across a missing baseline. Keep the file name, headers, and UID values stable across refreshes.
+With no token, the connector establishes a baseline from the current file. In OpenICF 2.1.0, LiveSync fails if a supplied token refers to a snapshot that is missing. Restore the matching snapshot if available. Otherwise, reconcile the full source and reset the LiveSync token to establish a new baseline before resuming the job. Keep the file name, headers, and UID values stable across refreshes.
 
 [#sec-implemented-interfaces-org-forgerock-openicf-csvfile-CSVFileConnector-1_5_1_4]
 === OpenICF Interfaces Implemented by the CSV File Connector
