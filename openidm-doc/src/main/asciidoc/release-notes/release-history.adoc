@@ -1,0 +1,65 @@
+////
+The contents of this file are subject to the terms of the Common Development and
+Distribution License (the License). You may not use this file except in compliance with the
+License.
+
+You can obtain a copy of the License at legal/CDDLv1.0.txt. See the License for the
+specific language governing permission and limitations under the License.
+
+When distributing Covered Software, include this CDDL Header Notice in each file and include
+the License file at legal/CDDLv1.0.txt. If applicable, add the following below the CDDL
+Header, with the fields enclosed by brackets [] replaced by your own identifying
+information: "Portions copyright [year] [name of copyright owner]".
+
+Copyright 2026 3A Systems, LLC.
+////
+
+:table-caption!:
+
+[#release-history]
+== Community Release History
+
+This history covers stable community releases published on GitHub through 7.2.0. Dates are GitHub publication dates in UTC. Follow each release link for its assets and full change list, or see the link:https://github.com/OpenIdentityPlatform/OpenIDM/releases[GitHub releases page] for newer versions.
+
+=== 7.x
+
+[cols="1,1,4",options="header"]
+|===
+|Release |Published (UTC) |Selected changes
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.2.0[7.2.0] |2026-12-11 |Security fixes for registration, OIDC, synchronization, workflows, and OrientDB. OpenICF 2.1.0 and Jetty 12.0.40.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.1.2[7.1.2] |2026-07-22 |Security updates for bundled scripts, the maintenance archive browser, and Quartz persistence. Updated Docker images.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.1.0[7.1.0] |2026-06-14 |OrientDB 3.2, configurable REST context path, and the `onQueryResult` hook.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.0.2[7.0.2] |2026-02-05 |OpenICF 2.0.2 and an Apache Felix Web Console security fix.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.0.1[7.0.1] |2025-11-12 |Java 17 minimum, Jakarta EE 10, Java 25 support, and OpenICF 2.0.1.
+|===
+
+=== 6.x
+
+[cols="1,1,4",options="header"]
+|===
+|Release |Published (UTC) |Selected changes
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.3.0[6.3.0] |2025-07-16 |Security updates, Pax Web 7.4.6, and OpenICF 1.8.0.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.5[6.2.5] |2025-04-25 |Java 24 support, alias loop fix, and updated Apache Olingo and Felix Web Console.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.4[6.2.4] |2025-02-06 |Updated MySQL connector, OpenICF 1.7.2, and documentation fixes.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.3[6.2.3] |2024-11-13 |Restored the chess workflow sample image.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.2[6.2.2] |2024-11-02 |Documentation and download link fixes, and a restored CodeMirror stylesheet.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.1[6.2.1] |2024-10-18 |Java 23 build support, OpenICF 1.7.1, and AsciiDoc publication.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.2.0[6.2.0] |2024-09-09 |Java 22 support, Java 21 container runtime, and OpenICF 1.7.0.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.1.2[6.1.2] |2024-08-14 |Fixes for Activiti startup and provisioner loading, and publication of the documentation site.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.1.1[6.1.1] |2024-07-19 |Documentation publication and a UI form handling fix.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.1.0[6.1.0] |2024-06-26 |OpenICF 1.6.2 and security updates for JDBC drivers and other dependencies.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.0.2[6.0.2] |2024-06-06 |Corrected connector bundle names and versions in the samples.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.0.1[6.0.1] |2024-05-23 |Java 19 container runtime and restored arm64 and s390x images.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/6.0.0[6.0.0] |2024-05-21 |Java 11, 17, and 21 support, Docker builds, UI fixes, and OpenICF 1.6.0.
+|===
+
+=== Earlier Releases
+
+[cols="1,1,4",options="header"]
+|===
+|Release |Published (UTC) |Selected changes
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/5.5.0[5.5.0] |2019-08-08 |Historical release record includes a source comparison.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/4.0.0[4.0.0] |2019-08-07 |Historical release record.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/3.1.0[3.1.0] |2019-08-07 |Historical release record.
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/3.0.0[3.0.0] |2019-08-07 |Historical release record.
+|===

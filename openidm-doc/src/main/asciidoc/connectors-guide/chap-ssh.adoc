@@ -60,13 +60,13 @@ For public-key authentication, authorize the public key for the SSH account on t
 
 The connector validates that `password` is supplied in both modes. In public-key mode it authenticates the SSH connection with the key, and the `sudo` helper uses `password` if called by a script. The `password`, `passphrase`, and `privateKey` properties are confidential.
 
-OpenICF 2.0.4 opens the SSH session with host key verification disabled for both authentication modes. Use an independently authenticated network path to the target if you deploy this connector. See the link:https://github.com/OpenIdentityPlatform/OpenICF/blob/2.0.4/OpenICF-ssh-connector/src/main/java/org/forgerock/openicf/connectors/ssh/SSHConnection.java[SSH session implementation].
+OpenICF 2.1.0 verifies the server host key in both authentication modes. Add independently verified keys for the configured SSH host and port to an OpenSSH `known_hosts` file readable by the connector process. For a remote connector, put the file on the Java Connector Server. By default, the connector reads `.ssh/known_hosts` under the connector JVM's `user.home`. Set `knownHostsFile` to use another path. The SSH server must offer Ed25519, ECDSA, or RSA with SHA-2 signatures. See the link:https://github.com/OpenIdentityPlatform/OpenICF/blob/2.1.0/OpenICF-ssh-connector/README.md[SSH connector upgrade notes].
 
 [#ssh-connector-config]
 === Configuring the SSH Connector
 
 . Copy `samples/provisioners/provisioner.openicf-ssh.json` to your project's `conf/` directory and set the SSH connection properties. Use an account allowed to start an interactive shell. Set `prompt` to the shell's stable prompt, including any trailing space. The sample expects operation scripts in the project's `tools/` directory.
-. Supply and review the operation scripts. The link:https://github.com/OpenIdentityPlatform/OpenICF/tree/2.0.4/OpenICF-ssh-connector/src/test/groovy/samples/linux/scripts[OpenICF Linux test scripts] demonstrate the operation bindings and include a shared `ErrorCodes.groovy` helper. Use the tag matching your installed connector and adapt the scripts to the target commands and required permissions.
+. Supply and review the operation scripts. The link:https://github.com/OpenIdentityPlatform/OpenICF/tree/2.1.0/OpenICF-ssh-connector/src/test/groovy/samples/linux/scripts[OpenICF Linux test scripts] demonstrate the operation bindings and include a shared `ErrorCodes.groovy` helper. Use the tag matching your installed connector and adapt the scripts to the target commands and required permissions.
 . Start OpenIDM. As an authorized user, run `POST /openidm/system/ssh?_action=test`, confirm `"ok": true`, and call a read-only query such as `GET /openidm/system/ssh/account?_queryId=query-all-ids` before enabling writes. Use the configured provisioner name and object type if they differ from the sample.
 
 The connector binds `connection` and shell helpers to the scripts. Use `sendln` to send a line, `expect` to wait for a prompt or output, and `promptReady` to check whether the shell is ready. The `sudo` helper waits for a password prompt and sends the configured password. Scripts that use this helper require a corresponding password-prompting sudo rule on the SSH host.
@@ -89,6 +89,7 @@ Use xref:../integrators-guide/chap-resource-conf.adoc#connector-wiz-cli[`createC
 |Property |Type |Default |Required |Purpose
 | `host` | String | Unset | Yes | SSH hostname or IP address.
 | `port` | Integer | `22` | Yes | SSH server port.
+| `knownHostsFile` | String | `.ssh/known_hosts` under the connector JVM's `user.home` | No | Path to an OpenSSH file containing trusted server host keys.
 | `user` | String | Unset | Yes | SSH login.
 | `authenticationType` | String | `PASSWORD` | Yes | Select `PASSWORD` or `PUBKEY`.
 | `password` | GuardedString | Unset | Yes | Confidential SSH login password or password for scripts that call `sudo`. Validation requires a configured value for both modes.
@@ -98,10 +99,10 @@ Use xref:../integrators-guide/chap-resource-conf.adoc#connector-wiz-cli[`createC
 | `sudoCommand` | String | `/usr/bin/sudo` | Yes | Path to the command used by the `sudo` helper.
 | `echoOff` | Boolean | `true` | Yes | Disable input echo in the remote shell. With echo enabled, scripts may receive their commands in the terminal output.
 | `terminalType` | String | `vt102` | Yes | Remote pseudo-terminal type.
-| `connectionTimeout` | Integer | `5000` | Yes | Timeout for opening the SSH session and shell channel. With OpenICF 2.0.4, the connector multiplies this value by 1000 before passing it to JSch in milliseconds.
+| `connectionTimeout` | Integer | `5000` | Yes | Timeout for opening the SSH session and shell channel. The connector multiplies this value by 1000 before passing it to JSch in milliseconds.
 | `expectTimeout` | Long | `5000` | Yes | Default timeout in milliseconds for script calls to `expect`.
 | `throwOperationTimeoutException` | Boolean | `true` | Yes | Throw `OperationTimeoutException` on an Expect timeout. Set to `false` to return the timeout status code for the script to handle.
-| `setLocale` | Boolean | `false` | Yes | Exposed for locale selection. The standard OpenICF 2.0.4 SSH connection path leaves the shell locale unchanged.
+| `setLocale` | Boolean | `false` | Yes | Exposed for locale selection. The SSH connection leaves the shell locale unchanged.
 | `locale` | String | `en_US.utf8` | Yes | Locale value accepted by the configuration. Set the locale on the SSH host for scripts that depend on command output.
 |===
 
@@ -115,7 +116,7 @@ See xref:chap-groovy.adoc#operation-script-files-properties-org-forgerock-openic
 
 See xref:chap-groovy.adoc#groovy-engine-configuration-properties-org-forgerock-openicf-connectors-groovy-ScriptedConnector-1_4_2_1[Groovy Engine Configuration Properties] for the inherited compiler settings. Set `scriptRoots` explicitly and use `classpath` for any additional script dependencies.
 
-Some sample provisioners carry the old `reloadScriptOnExecution` setting. The 2.0.4 connector ignores it. Use `recompileGroovySource` and `minimumRecompilationInterval` for compiler configuration.
+Use `recompileGroovySource` and `minimumRecompilationInterval` for compiler configuration.
 
 [#basic-configuration-properties-properties-org-forgerock-openicf-connectors-ssh-SSHConnector-1_4_0_0]
 ==== Basic Configuration Properties

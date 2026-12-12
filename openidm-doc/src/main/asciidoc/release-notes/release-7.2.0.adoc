@@ -1,0 +1,63 @@
+////
+The contents of this file are subject to the terms of the Common Development and
+Distribution License (the License). You may not use this file except in compliance with the
+License.
+
+You can obtain a copy of the License at legal/CDDLv1.0.txt. See the License for the
+specific language governing permission and limitations under the License.
+
+When distributing Covered Software, include this CDDL Header Notice in each file and include
+the License file at legal/CDDLv1.0.txt. If applicable, add the following below the CDDL
+Header, with the fields enclosed by brackets [] replaced by your own identifying
+information: "Portions copyright [year] [name of copyright owner]".
+
+Copyright 2026 3A Systems, LLC.
+////
+
+:table-caption!:
+
+[#release-7-2-0]
+== OpenIDM 7.2.0
+
+OpenIDM 7.2.0 was published on 11 December 2026. See the link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/tag/7.2.0[release record] and the link:https://github.com/OpenIdentityPlatform/OpenIDM/compare/7.1.2\...7.2.0[comparison with 7.1.2].
+
+=== Selected Changes
+
+* OpenIDM strengthens validation in self-service registration, OIDC sign-in, synchronization, workflow authorization, and the OrientDB repository. See the published advisories below for the affected features and versions.
+* Outbound email can require STARTTLS. OpenIDM validates the SMTP server's certificate and hostname by default when using STARTTLS.
+* Managed properties use SHA-256, SHA-384, or SHA-512 for new salted hashes. OpenIDM can still verify stored MD5 and SHA-1 hashes.
+* The Admin UI handles nullable relationship types. OpenIDM also restores the identity provider catalogue and fixes provider configuration binding.
+* The server updates Jetty to 12.0.40. The standalone JMS audit sample consumer updates its ActiveMQ Client dependency to 5.19.8. This release also refreshes the installation and connector guides and repairs bundled examples.
+
+=== OpenICF 2.1.0
+
+OpenIDM updates the OpenICF framework and bundled Java connectors from 2.0.4 to 2.1.0. This release also brings in the OpenDJ 5.2.1 LDAP SDK and the Commons 3.2.3 libraries, including the OpenAPI fix for nullable property types. See the link:https://github.com/OpenIdentityPlatform/OpenICF/releases/tag/2.1.0[OpenICF 2.1.0 release record].
+
+* The SSH and Kerberos connectors verify the SSH server's host key. OpenICF clients also verify the remote Connector Server's TLS hostname by default on legacy TLS and secure WebSocket connections.
+* The Java Connector Server requires a configured key. The CSV File connector corrects password checks, and the Kerberos connector and SSH command builder harden command handling.
+* CSV LiveSync compares snapshots in linear time, reports only changed rows, and stops when the result handler asks it to stop. A supplied token must refer to an existing snapshot.
+* The XML File connector indexes entries by UID and name, saves changes atomically, and corrects search filters and attribute validation.
+* The Groovy Connector Toolkit caches compiled connector scripts per engine. The scripted CREST connector improves query handling and reuses HTTP connections.
+
+See xref:requirements-and-upgrade.adoc#openicf-upgrade[OpenICF Upgrade Checks] before upgrading local or remote connectors.
+
+=== Fixed Security Advisories
+
+GitHub lists 7.2.0 as a patched version for these OpenIDM advisories.
+
+* Self-service registration and OIDC sign-in. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-68qr-m74g-8h7x[GHSA-68qr-m74g-8h7x] and link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-2cvh-88pf-4pqx[GHSA-2cvh-88pf-4pqx] cover registration authorization. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-xcwj-cw6h-22cq[GHSA-xcwj-cw6h-22cq] covers OIDC audience validation.
+* Validation and availability. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-f44v-5pj6-2r98[GHSA-f44v-5pj6-2r98] and link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-8xc7-hvvv-vrj2[GHSA-8xc7-hvvv-vrj2] cover password policy validation. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-hvf6-f983-5qc7[GHSA-hvf6-f983-5qc7] covers email address validation.
+* Synchronization, workflows, and the repository. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-fr2h-5f67-gf77[GHSA-fr2h-5f67-gf77] covers synchronization filters. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-w427-2f8w-rgc3[GHSA-w427-2f8w-rgc3] covers workflow deployment permissions. link:https://github.com/OpenIdentityPlatform/OpenIDM/security/advisories/GHSA-m4xh-8x28-fcr9[GHSA-m4xh-8x28-fcr9] covers OrientDB query handling.
+
+OpenICF 2.1.0 addresses the SSH and Kerberos host key verification issue (link:https://github.com/OpenIdentityPlatform/OpenICF/security/advisories/GHSA-g3h9-49cj-pr2f[GHSA-g3h9-49cj-pr2f]), CSV File authentication bypass (link:https://github.com/OpenIdentityPlatform/OpenICF/security/advisories/GHSA-8q28-fvf5-q5fv[GHSA-8q28-fvf5-q5fv]), Kerberos and SSH command injection (link:https://github.com/OpenIdentityPlatform/OpenICF/security/advisories/GHSA-qv5p-8xwx-8mj7[GHSA-qv5p-8xwx-8mj7]), and the Java Connector Server default key issue (link:https://github.com/OpenIdentityPlatform/OpenICF/security/advisories/GHSA-pw5x-vvp3-m5r8[GHSA-pw5x-vvp3-m5r8]). Apply the OpenICF fixes to any independently deployed Java Connector Servers and connector bundles as well.
+
+=== Distributions
+
+[cols="1,2",options="header"]
+|===
+|Distribution |Purpose
+|link:https://github.com/OpenIdentityPlatform/OpenIDM/releases/download/7.2.0/openidm-7.2.0.zip[openidm-7.2.0.zip] |Server distribution with embedded Jetty, connector bundles, and samples.
+|link:https://hub.docker.com/r/openidentityplatform/openidm/tags?name=7.2.0[openidentityplatform/openidm:7.2.0] |Container image with Java 25.
+|===
+
+See the xref:../getting-started/index.adoc[Getting Started Guide] for an evaluation and the xref:../install-guide/index.adoc[Installation Guide] for deployment.
