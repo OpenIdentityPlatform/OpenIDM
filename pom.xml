@@ -63,7 +63,7 @@
         <system>github.com</system>
         <url>https://github.com/OpenIdentityPlatform/OpenIDM/issues</url>
     </issueManagement>
-    <scm>
+    <scm child.scm.url.inherit.append.path="false">
         <connection>scm:git:https://github.com/OpenIdentityPlatform/OpenIDM.git</connection>
         <developerConnection>scm:git:https://github.com/OpenIdentityPlatform/OpenIDM.git</developerConnection>
         <url>https://github.com/OpenIdentityPlatform/OpenIDM</url>
