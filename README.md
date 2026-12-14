@@ -17,6 +17,7 @@ devices and other objects.
 OpenIDM provides a modern UI experience that allows you to manage your data without writing a single line of code. The 
 standard RESTful interfaces also offer ultimate flexibility so that you can customize and develop the product to fit the
 requirements of your deployment.
+<a href="https://opencollective.com/OpenIDM/tiers" target="_blank"><img src="https://opencollective.com/OpenIDM/sponsors.svg?width=890"></a>
 
 ## License
 This project is licensed under the [Common Development and Distribution License (CDDL)](https://github.com/OpenIdentityPlatform/OpenIDM/blob/master/LICENSE.md). 
@@ -72,11 +73,4 @@ Thank you to all our backers! [Become a backer 🙏](https://opencollective.com/
 
 <a href="https://opencollective.com/OpenIDM/tiers" target="_blank">
  <img src="https://opencollective.com/OpenIDM/backers.svg?width=890">
-</a>
-
-## Sponsors
-Support this project by becoming a sponsor. Your logo will show up here with a link to your website. [Become a sponsor ❤️](https://opencollective.com/OpenIDM/tiers)
-
-<a href="https://opencollective.com/OpenIDM/tiers" target="_blank">
- <img src="https://opencollective.com/OpenIDM/sponsors.svg?width=890">
 </a>
