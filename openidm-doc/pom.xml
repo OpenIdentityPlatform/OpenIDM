@@ -78,6 +78,7 @@
                                 <configuration>
                                     <documents>
                                         <document>getting-started</document>
+                                        <document>release-notes</document>
                                         <document>install-guide</document>
                                         <document>samples-guide</document>
                                         <document>integrators-guide</document>

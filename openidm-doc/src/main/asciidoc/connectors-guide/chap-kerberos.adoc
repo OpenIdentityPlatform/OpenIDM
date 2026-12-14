@@ -95,7 +95,7 @@ The connector exposes the same configuration property set as the xref:chap-ssh.a
 [#operation-script-files-properties-org-forgerock-openicf-connectors-kerberos-KerberosConnector-1_4_0_0]
 ==== Operation Script Files Properties
 
-Keep the shipped sample's script filenames and match them to the link:https://github.com/OpenIdentityPlatform/OpenICF/tree/2.0.4/OpenICF-kerberos-connector/src/main/resources/script/kerberos[bundled Kerberos scripts]. The same xref:chap-ssh.adoc#operation-script-files-properties-org-forgerock-openicf-connectors-ssh-SSHConnector-1_4_0_0[operation script properties] are available as for the SSH connector.
+Keep the shipped sample's script filenames and match them to the link:https://github.com/OpenIdentityPlatform/OpenICF/tree/2.1.0/OpenICF-kerberos-connector/src/main/resources/script/kerberos[bundled Kerberos scripts]. The same xref:chap-ssh.adoc#operation-script-files-properties-org-forgerock-openicf-connectors-ssh-SSHConnector-1_4_0_0[operation script properties] are available as for the SSH connector.
 
 [#groovy-engine-configuration-properties-org-forgerock-openicf-connectors-kerberos-KerberosConnector-1_4_0_0]
 ==== Groovy Engine Configuration Properties
