@@ -27,7 +27,7 @@ OpenIDM 7.2.0 was published on 11 December 2026. See the link:https://github.com
 * Outbound email can require STARTTLS. OpenIDM validates the SMTP server's certificate and hostname by default when using STARTTLS.
 * Managed properties use SHA-256, SHA-384, or SHA-512 for new salted hashes. OpenIDM can still verify stored MD5 and SHA-1 hashes.
 * The Admin UI handles nullable relationship types. OpenIDM also restores the identity provider catalogue and fixes provider configuration binding.
-* The server updates Jetty to 12.0.40. The standalone JMS audit sample consumer updates its ActiveMQ Client dependency to 5.19.8. This release also refreshes the installation and connector guides and repairs bundled examples.
+* The server updates Jetty to 12.0.40. The standalone JMS audit sample consumer now uses `org.apache.activemq:activemq-client-jakarta:5.19.12`. This release also refreshes the installation and connector guides and repairs bundled examples.
 
 === OpenICF 2.1.0
 

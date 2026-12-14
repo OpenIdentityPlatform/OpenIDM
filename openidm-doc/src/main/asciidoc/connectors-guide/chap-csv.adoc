@@ -56,7 +56,18 @@ The connector handles the `+__ACCOUNT__+` object class. The UID column maps to `
 
 LiveSync uses the sync token to find a previous copy stored next to the configured file. The connector compares rows by their UID column and reports creations, updates, and deletions. Supply a full snapshot at each refresh. A row omitted from a partial export is treated as deleted.
 
-With no token, the connector establishes a baseline from the current file. In OpenICF 2.1.0, LiveSync fails if a supplied token refers to a snapshot that is missing. Restore the matching snapshot if available. Otherwise, reconcile the full source and reset the LiveSync token to establish a new baseline before resuming the job. Keep the file name, headers, and UID values stable across refreshes.
+Keep the file name, headers, and UID values stable across refreshes. In OpenICF 2.1.0, LiveSync fails if the snapshot for the stored token is missing. If you have a backup of that snapshot, restore it alongside the CSV file and retry LiveSync with the original token.
+
+If you reset the token, OpenIDM asks the connector for its latest token. The connector reuses the most recently retained snapshot and copies the current CSV file only if no snapshots remain. A stale snapshot can cause LiveSync to miss the first change after reconciliation.
+
+If you cannot restore the original snapshot, establish a new baseline as follows.
+
+. Pause the scheduled LiveSync job and all writes to the CSV file, including export refreshes. Wait for any running job to finish.
+. Reconcile the full export and confirm that reconciliation succeeded. Keep the export unchanged through token initialization.
+. Reset the stored token and run LiveSync once manually. Read `connectorData.syncToken` from the response.
+. On the connector host, compare the snapshot named `<csvFile>.<syncToken>` with the reconciled export. For example, for `hr.csv` and token `1720000000000`, compare `hr.csv.1720000000000` with `hr.csv`.
+. If the files differ, keep the job and writes paused. If no other consumer needs the retained snapshots for this CSV file, move them to a backup directory and repeat token initialization and verification. Otherwise, coordinate recovery with the other consumers before moving any snapshots.
+. Resume CSV refreshes, other writes, and scheduled LiveSync only after the snapshot matches the reconciled export.
 
 [#sec-implemented-interfaces-org-forgerock-openicf-csvfile-CSVFileConnector-1_5_1_4]
 === OpenICF Interfaces Implemented by the CSV File Connector
