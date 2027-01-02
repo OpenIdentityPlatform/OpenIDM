@@ -2,7 +2,7 @@
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
  * Copyright (c) 2012-2016 ForgeRock AS. All Rights Reserved
- * Portions Copyright 2026 3A Systems, LLC.
+ * Portions Copyright 2026-2027 3A Systems, LLC.
  *
  * The contents of this file are subject to the terms
  * of the Common Development and Distribution License
@@ -21,8 +21,6 @@
  * with the fields enclosed by brackets [] replaced by
  * your own identifying information:
  * "Portions Copyrighted [year] [name of copyright owner]"
- *
- * Portions Copyright 2026 3A Systems, LLC.
  */
 
 /*global additionalPolicies,resources, require, readPolicyResource */
@@ -950,8 +948,13 @@ policyProcessor = (function (policyConfig,policyImpl){
                             propName, getPropertyValue(fullObject, propName), failedPolicyRequirements);
                 }
             } else if (action === "validateProperty") {
-                props = request.content;
-                for (propName in props) {
+                props = _.keys(fullObject);
+                // Managed PATCH sends removed names separately so the required policy sees undefined.
+                if (request.additionalParameters && request.additionalParameters.removedProperties) {
+                    props = props.concat(JSON.parse(request.additionalParameters.removedProperties));
+                }
+                for (i = 0; i < props.length; i++) {
+                    propName = props[i];
                     prop = getPropertyConfig(resource, propName);
                     if (prop !== null) {
                         policies = prop.policies;
@@ -959,7 +962,7 @@ policyProcessor = (function (policyConfig,policyImpl){
                         fallbackPolicies = prop.fallbackPolicies;
                         // Validate
                         validate(policies, conditionalPolicies, fallbackPolicies, fullObject,
-                                propName, props[propName], failedPolicyRequirements);
+                                propName, fullObject[propName], failedPolicyRequirements);
                     }
                 }
             } else {

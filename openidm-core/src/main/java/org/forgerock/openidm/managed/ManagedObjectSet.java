@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2011-2016 ForgeRock AS.
- * Portions copyright 2026 3A Systems, LLC.
+ * Portions Copyright 2026-2027 3A Systems, LLC.
  */
 package org.forgerock.openidm.managed;
 
@@ -32,6 +32,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -85,6 +86,7 @@ import org.forgerock.openidm.smartevent.Publisher;
 import org.forgerock.openidm.sync.SyncContext;
 import org.forgerock.openidm.sync.impl.SynchronizationService;
 import org.forgerock.openidm.util.ContextUtil;
+import org.forgerock.openidm.util.JsonUtil;
 import org.forgerock.openidm.util.RelationshipUtil;
 import org.forgerock.openidm.util.RequestUtil;
 import org.forgerock.script.Script;
@@ -1184,20 +1186,35 @@ class ManagedObjectSet implements CollectionResourceProvider, ScriptListener, Ma
 
                 // Check if policies should be enforced
                 if (enforcePolicies) {
-                    // Build up a map of properties to validate (only the patched properties)
-                    JsonValue propertiesToValidate = json(object());
+                    // Validate each top-level property once, using its value after the entire patch.
+                    Set<String> patchedFields = new LinkedHashSet<>();
                     for (PatchOperation operation : patchOperations) {
-                        // Getting the first token as we currently only support top-level relationship fields
-                        // This allows us to ignore trailing array index's or '-' characters.
                         String field = operation.getField().get(0);
-                        if (newValue.keys().contains(field)) {
+                        if (operation.isMove()) {
+                            patchedFields.add(operation.getFrom().get(0));
+                            patchedFields.add(field);
+                        } else if (newValue.isDefined(field)) {
+                            patchedFields.add(field);
+                        }
+                    }
+                    JsonValue propertiesToValidate = json(object());
+                    List<String> removedProperties = new ArrayList<>();
+                    for (String field : patchedFields) {
+                        if (newValue.isDefined(field)) {
                             propertiesToValidate.put(field, newValue.get(field));
+                        } else if (oldValue.isDefined(field)) {
+                            removedProperties.add(field);
                         }
                     }
                     // The action request to validate the policy of all the patched properties
                     ActionRequest policyAction = newActionRequest(
                             ResourcePath.valueOf("policy").concat(managedId(resource.getId())).toString(),
                             "validateProperty").setContent(propertiesToValidate);
+                    // A missing property is distinct from an explicit JSON null for required and valid-type.
+                    if (!removedProperties.isEmpty()) {
+                        policyAction.setAdditionalParameter("removedProperties",
+                                JsonUtil.writeValueAsString(json(removedProperties)));
+                    }
                     if (ContextUtil.isExternal(context)) {
                         // this parameter is used in conjunction with the test in policy.js to ensure that the 
                         // re-authentication policy is enforced.
