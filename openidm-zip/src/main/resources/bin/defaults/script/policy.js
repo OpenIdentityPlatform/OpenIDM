@@ -900,6 +900,7 @@ policyProcessor = (function (policyConfig,policyImpl){
             propName,
             policies,
             props,
+            presentCount,
             prop,
             conditionalPolicies,
             fallbackPolicies;
@@ -949,7 +950,9 @@ policyProcessor = (function (policyConfig,policyImpl){
                 }
             } else if (action === "validateProperty") {
                 props = _.keys(fullObject);
-                // Managed PATCH sends removed names separately so the required policy sees undefined.
+                // Policies such as cannotContainOthers can copy stored values into fullObject.
+                // Keep removed PATCH properties undefined even if an earlier policy fills them in.
+                presentCount = props.length;
                 if (request.additionalParameters && request.additionalParameters.removedProperties) {
                     props = props.concat(JSON.parse(request.additionalParameters.removedProperties));
                 }
@@ -960,9 +963,9 @@ policyProcessor = (function (policyConfig,policyImpl){
                         policies = prop.policies;
                         conditionalPolicies = prop.conditionalPolicies;
                         fallbackPolicies = prop.fallbackPolicies;
-                        // Validate
                         validate(policies, conditionalPolicies, fallbackPolicies, fullObject,
-                                propName, fullObject[propName], failedPolicyRequirements);
+                                propName, i < presentCount ? fullObject[propName] : undefined,
+                                failedPolicyRequirements);
                     }
                 }
             } else {

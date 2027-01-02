@@ -32,6 +32,7 @@ import static org.forgerock.openidm.util.JsonUtil.parseURL;
 import static org.forgerock.script.javascript.RhinoScriptEngineFactory.LANGUAGE_NAME;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 import java.net.URL;
@@ -104,12 +105,23 @@ public class ManagedPatchPolicyTest {
 
     @Test
     public void movingRequiredPropertyRejectsWholePatch() throws Exception {
-        JsonValue before = storedUser().copy();
-        ForbiddenException error = expectThrows(ForbiddenException.class,
-                () -> patch(move("/givenName", "/displayName")));
+        assertPatchRejectedForMissingGivenName(move("/givenName", "/displayName"));
+    }
 
-        assertFailure(error, "givenName", "REQUIRED");
-        assertEquals(storedUser().asMap(), before.asMap());
+    @Test
+    public void passwordValidationCannotMaskMissingGivenName() throws Exception {
+        assertPatchRejectedForMissingGivenName(move("/givenName", "/displayName"), add("/password", "Sample_4284"));
+    }
+
+    @Test
+    public void passwordChangeAllowsRestoringGivenNameInSamePatch() throws Exception {
+        patch(move("/givenName", "/displayName"), add("/password", "Sample_4284"), add("/givenName", "Jane"));
+
+        JsonValue stored = storedUser();
+        assertEquals(stored.get("givenName").asString(), "Jane");
+        assertEquals(stored.get("displayName").asString(), "John");
+        assertTrue(stored.isDefined("password"));
+        assertEquals(stored.get("_rev").asString(), "1");
     }
 
     @Test
@@ -139,6 +151,11 @@ public class ManagedPatchPolicyTest {
     }
 
     @Test
+    public void requiredSourceIsCheckedAfterOptionalSource() throws Exception {
+        assertPatchRejectedForMissingGivenName(move("/city", "/postalAddress"), move("/givenName", "/displayName"));
+    }
+
+    @Test
     public void movingOptionalPropertyRemovesSource() throws Exception {
         patch(move("/city", "/displayName"));
 
@@ -154,6 +171,15 @@ public class ManagedPatchPolicyTest {
                 () -> patch(move("/city", "/telephoneNumber")));
 
         assertFailure(error, "telephoneNumber", "MATCH_REGEXP");
+    }
+
+    private void assertPatchRejectedForMissingGivenName(PatchOperation... operations) throws ResourceException {
+        JsonValue before = storedUser().copy();
+        ForbiddenException error = expectThrows(ForbiddenException.class, () -> patch(operations));
+
+        assertEquals(error.getCode(), 403);
+        assertFailure(error, "givenName", "REQUIRED");
+        assertEquals(storedUser().asMap(), before.asMap());
     }
 
     private void patch(PatchOperation... operations) throws ResourceException {
